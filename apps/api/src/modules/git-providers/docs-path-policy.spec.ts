@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   assertSafeRemoteDocsPath,
   docsPathKey,
+  isForeignDrivePath,
   isInside,
   parseAllowedRoots,
   resolveAllowedLocalDocsPath,
@@ -86,6 +87,31 @@ describe('docs-path-policy (Roadmap SECURITY-01)', () => {
         resolveAllowedLocalDocsPath(bad, [root]),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
+  });
+
+  it.each(['D:\\somewhere\\else', 'c:/Users/me', 'E:'])(
+    'takes the drive path %s for no folder of a machine without drives (Roadmap GAP-55)',
+    (written) => {
+      expect(isForeignDrivePath(written, 'linux')).toBe(true);
+    },
+  );
+
+  it('takes a drive path for a folder of a Windows machine (Roadmap GAP-55)', () => {
+    expect(isForeignDrivePath('D:\\somewhere\\else', 'win32')).toBe(false);
+  });
+
+  it.each(['/data/projects', 'docs/proj', 'C:notes'])(
+    'does not take %s for a drive path (Roadmap GAP-55)',
+    (written) => {
+      expect(isForeignDrivePath(written, 'linux')).toBe(false);
+    },
+  );
+
+  // On Linux this is the case CI found: the text would resolve under the working folder.
+  it('rejects a drive path no root holds, whatever the working folder is (Roadmap GAP-55)', async () => {
+    await expect(
+      resolveAllowedLocalDocsPath('Q:\\somewhere\\else', [process.cwd()]),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects a symlink inside the root that leads outside it', async () => {

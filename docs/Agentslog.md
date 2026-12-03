@@ -34,3 +34,7 @@ segments live in `docs/history/`.
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
 - Summary: carried forward from docs/history/Agentslog-20261203-006.md at rotation
 - Pause: BLOQUEO - see docs/history/Agentslog-20261203-006.md for detail
+
+## [2026-12-03T16:42:46Z] | claude-sonnet-5-5 | GAP-55 | IN_PROGRESS | A Windows drive path is accepted by a Linux API
+- Summary: Refuse a Windows drive path on a machine without drives
+- Verify: pending

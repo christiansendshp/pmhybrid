@@ -117,8 +117,11 @@ permission.
   allowed root, judged on the real location too (a symlink or junction inside
   a root cannot lead out of it). UNC and device paths (a leading `\\` or
   `//`, which covers `\\server\share`, `\\?\` and `\\.\`) and NUL bytes are
-  rejected with 400. The stored value is the normalized absolute path. A
-  `github` provider slug only has to be free of `..` segments and NUL.
+  rejected with 400. So is a drive path (`D:\…`) on a machine without drives
+  that no host mount translates (Roadmap GAP-55): taken as written it would be
+  a relative name under the API's working folder. The stored value is the
+  normalized absolute path. A `github` provider slug only has to be free of
+  `..` segments and NUL.
 - **No aliasing another team's folder**: a project may not use the folder of
   a project the requester is not an active member of (409
   `docsPath is not available`, deliberately not naming the other project);

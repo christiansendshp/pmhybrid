@@ -7,6 +7,21 @@ const NOT_ALLOWED = 'Path is outside the allowed roots for project documents';
 /** A leading `\\` or `//` is a UNC share or a Windows device path (`\\?\`, `\\.\`). */
 const UNC_OR_DEVICE = /^[\\/]{2}/;
 
+/** `D:`, `D:\…` or `D:/…`: a path on a drive of a Windows machine. */
+export const DRIVE_PATH = /^[A-Za-z]:([\\/]|$)/;
+
+/**
+ * A drive path on a machine that has no drives, which is no folder of this one (Roadmap GAP-55).
+ * Taken as it is written it would be a relative name under the working folder, and a root may hold
+ * that. A drive path that a host mount knows has been translated before it gets here.
+ */
+export function isForeignDrivePath(
+  value: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  return platform !== 'win32' && DRIVE_PATH.test(value);
+}
+
 /**
  * `PROJECT_DOCS_BROWSE_ROOT` may list several roots separated by
  * `path.delimiter` (`;` on Windows, `:` elsewhere). Every root is made
@@ -55,7 +70,11 @@ export async function resolveAllowedLocalDocsPath(
   roots: string[],
 ): Promise<string> {
   const trimmed = raw.trim();
-  if (trimmed.includes('\0') || UNC_OR_DEVICE.test(trimmed)) {
+  if (
+    trimmed.includes('\0') ||
+    UNC_OR_DEVICE.test(trimmed) ||
+    isForeignDrivePath(trimmed)
+  ) {
     throw new BadRequestException(NOT_ALLOWED);
   }
   const resolved = path.resolve(trimmed);

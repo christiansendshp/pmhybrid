@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { isInside } from './docs-path-policy.js';
+import { DRIVE_PATH, isInside } from './docs-path-policy.js';
 
 /**
  * A folder of the machine the API's own filesystem sees under another name
@@ -15,8 +15,6 @@ export interface HostMount {
   /** The folder as the user knows it, with `/` separators and no trailing one. */
   host: string;
 }
-
-const DRIVE_PATH = /^[A-Za-z]:([\\/]|$)/;
 
 /** `C:\Users\me\` and `C:/Users//me` are the same: forward slashes, no repeats, no trailing one. */
 function normalizeHost(value: string): string {
