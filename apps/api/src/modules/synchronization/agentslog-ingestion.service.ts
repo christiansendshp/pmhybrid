@@ -107,18 +107,19 @@ export class AgentslogIngestionService {
     return null;
   }
 
-  /** Idempotent via the rawEntryHash unique constraint. */
+  /** Idempotent via the rawEntryHash unique constraint. Returns how many new entries it linked to an agent. */
   async ingest(
     tx: Prisma.TransactionClient,
     projectId: string,
     entries: ParsedAgentLogEntry[],
     sourceDocumentRevisionId: string,
-  ): Promise<void> {
+  ): Promise<number> {
     // Which agent each name is (Roadmap TASK-02), decided once for the run.
     const agents = await this.agentLinks.resolve(
       entries.map((entry) => entry.agentName),
       tx,
     );
+    let linked = 0;
     for (const entry of entries) {
       const existing = await tx.agentLogEvent.findUnique({
         where: {
@@ -138,13 +139,17 @@ export class AgentslogIngestionService {
       });
 
       const word = classifyLedgerWord(entry.statusWord);
+      const agentActorId = agents.get(entry.agentName) ?? null;
+      if (agentActorId !== null) {
+        linked += 1;
+      }
       await tx.agentLogEvent.create({
         data: {
           projectId,
           taskExternalId: entry.taskExternalId,
           taskId: task?.id,
           agentName: entry.agentName,
-          agentActorId: agents.get(entry.agentName) ?? null,
+          agentActorId,
           timestampFromLog: new Date(entry.timestampFromLog),
           statusWord: entry.statusWord,
           canonicalStatus: word.canonicalStatus,
@@ -160,6 +165,7 @@ export class AgentslogIngestionService {
         },
       });
     }
+    return linked;
   }
 
   /**

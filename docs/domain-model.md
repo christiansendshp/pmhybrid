@@ -291,7 +291,10 @@ ingestion and again after every sync for the entries still unlinked, and every c
 an agent's names relinks all the entries, so a name that was freed stops pointing at the
 agent that had it. Relinks run one at a time (an advisory lock), because one that read the
 owners before another agent was committed would unlink what that agent's relink had just
-linked (Roadmap BUG-31). The column is a read-side convenience; the document stays the truth.
+linked (Roadmap BUG-31). A synchronization does not wait for them: once a run that linked
+something has committed, its project is relinked in turn with them, because a change made
+while it ran could not see those links (Roadmap BUG-36). The column is a read-side
+convenience; the document stays the truth.
 
 **Instant closes (Roadmap TASK-12).** A task whose first `IN_PROGRESS` ledger entry and its
 last `DONE` entry are less than `Project.instantCloseMinutes` apart (default 5, 1 to 1440,

@@ -2,9 +2,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { identifierKey } from './../src/modules/agents/agent-identity.util.js';
 import {
   AGENT_RELINK_LOCK,
   AgentLedgerLinkService,
@@ -461,6 +463,70 @@ describe('Owners and ledger names through the aliases (e2e, Roadmap TASK-02)', (
       const [agent] = await Promise.all([registering, earlier]);
 
       expect((await events(projectId))[0].agentActorId).toBe(agent.id);
+    });
+
+    // A change of names while a run is open is made straight in the database in these two: a relink
+    // asked for from inside the run can end up waiting for the run itself, through the relink of
+    // another test that waits for a row the run holds.
+
+    /** A project whose ledger has one entry under a name nobody else has. */
+    async function projectNaming(name: string) {
+      const docsPath = createScratchDocsPath();
+      const projectId = await createProject(docsPath);
+      writeFileSync(
+        path.join(docsPath, 'Agentslog.md'),
+        ledger({ agent: name, task: 'LL-5', word: 'IN_PROGRESS' }),
+        'utf-8',
+      );
+      return projectId;
+    }
+
+    it('does not keep the link of a new entry by a name that was freed before the run committed (Roadmap BUG-36)', async () => {
+      const name = unique('moving');
+      await createAgent(null, { aliases: [name] });
+      const projectId = await projectNaming(name);
+      const original = links.linkUnlinked.bind(links);
+      vi.spyOn(links, 'linkUnlinked').mockImplementationOnce(async (db, id) => {
+        const linked = await original(db, id);
+        // The entry is not committed yet: the relink of this change could not see it.
+        await prisma.agentIdentifier.deleteMany({ where: { value: name } });
+        return linked;
+      });
+
+      await sync(projectId).expect(201);
+
+      expect((await events(projectId))[0].agentActorId).toBeNull();
+    });
+
+    it('does not keep the link of an entry that was waiting, made by a name the committed ones no longer have (Roadmap BUG-36)', async () => {
+      const name = unique('moving');
+      const projectId = await projectNaming(name);
+      await sync(projectId).expect(201);
+      const agent = await createAgent(null);
+      const { id: agentProfileId } =
+        await prisma.agentProfile.findUniqueOrThrow({
+          where: { actorId: agent.id },
+        });
+      const original = links.linkUnlinked.bind(links);
+      vi.spyOn(links, 'linkUnlinked').mockImplementationOnce(async (db, id) => {
+        // The name is the agent's for this run alone, as if it had read it just before it was freed.
+        const tx = db as Prisma.TransactionClient;
+        const alias = await tx.agentIdentifier.create({
+          data: {
+            agentProfileId,
+            kind: 'ALIAS',
+            value: name,
+            key: identifierKey(name),
+          },
+        });
+        const linked = await original(db, id);
+        await tx.agentIdentifier.delete({ where: { id: alias.id } });
+        return linked;
+      });
+
+      await sync(projectId).expect(201);
+
+      expect((await events(projectId))[0].agentActorId).toBeNull();
     });
 
     it('links the entries of an agent registered after them, and unlinks them when the name is freed', async () => {

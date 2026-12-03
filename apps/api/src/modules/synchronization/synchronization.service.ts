@@ -239,6 +239,10 @@ export class SynchronizationService {
       throw failure.fixable ? new UnprocessableEntityException(message) : error;
     }
 
+    if (outcome.ledgerLinks > 0) {
+      await this.recheckLedgerLinks(projectId);
+    }
+
     await this.emitNotificationEvent('sync.completed', {
       projectId,
       syncRunId: outcome.syncRun.id,
@@ -340,8 +344,9 @@ export class SynchronizationService {
       agentslogContent,
     );
     const agentslogRevisionId = revisionIdByKind.get('AGENTSLOG');
+    let ledgerLinks = 0;
     if (agentslogRevisionId) {
-      await this.agentslogIngestion.ingest(
+      ledgerLinks += await this.agentslogIngestion.ingest(
         tx,
         projectId,
         entries,
@@ -351,7 +356,7 @@ export class SynchronizationService {
     // Entries read before their agent was registered, or before agents were linked at all
     // (Roadmap TASK-02): every run, whether or not the ledger changed, so it is also the
     // backfill, and idempotent.
-    await this.agentLinks.linkUnlinked(tx, projectId);
+    ledgerLinks += await this.agentLinks.linkUnlinked(tx, projectId);
     // A word stored with the Name that followed it is the word again (Roadmap BUG-18): first, so the
     // classification below and every terminal check read the word the agent wrote.
     await this.agentslogIngestion.normalizeStatusWords(tx, projectId);
@@ -448,7 +453,22 @@ export class SynchronizationService {
     const finalRun = await tx.syncRun.findUniqueOrThrow({
       where: { id: syncRun.id },
     });
-    return { syncRun: finalRun, summary, entryErrorsChanged };
+    return { syncRun: finalRun, summary, entryErrorsChanged, ledgerLinks };
+  }
+
+  /**
+   * A change to an agent's names relinks the ledger, but cannot see what a run that has not committed
+   * linked by the names as they were: once it has, its project is relinked in turn with those
+   * (Roadmap BUG-36). Best effort: the run is already done.
+   */
+  private async recheckLedgerLinks(projectId: string): Promise<void> {
+    try {
+      await this.agentLinks.relinkProject(projectId);
+    } catch (error) {
+      this.logger.warn(
+        `Could not recheck the ledger's links of project ${projectId}: ${error instanceof Error ? error.name : 'unknown error'}`,
+      );
+    }
   }
 
   /** Step 2: read, hash, and record a revision only if the content actually changed. Returns the new revision id, or null if unchanged/unreadable. */

@@ -57,7 +57,8 @@ export interface UnregisteredName {
  *
  * Both directions are idempotent, so running them twice changes nothing: a sync
  * links what is still unlinked, and a change to an agent's names relinks every
- * event, so a name that was freed stops pointing at the agent that had it.
+ * event, so a name that was freed stops pointing at the agent that had it. A sync
+ * that linked something relinks its project again once it has committed.
  */
 @Injectable()
 export class AgentLedgerLinkService {
@@ -294,23 +295,41 @@ export class AgentLedgerLinkService {
   /**
    * Makes every event agree with the agents' names as they are now, in every
    * project: links the ones that resolve and unlinks the ones that no longer do.
-   * For after a change to an agent's names. One relink runs at a time: one that
-   * had read who answers to the names before another agent was committed would
-   * unlink what that agent's relink had just linked (Roadmap BUG-31). Returns how
-   * many events changed.
+   * For after a change to an agent's names. Returns how many events changed.
    */
   async relinkAll(): Promise<number> {
+    return this.relinkInTurn();
+  }
+
+  /**
+   * The same for one project, for after a synchronization committed the links it
+   * made: while it was running, the relink of a change to an agent's names could
+   * not see them (Roadmap BUG-36).
+   */
+  async relinkProject(projectId: string): Promise<number> {
+    return this.relinkInTurn(projectId);
+  }
+
+  /**
+   * One relink runs at a time: one that had read who answers to the names before
+   * another agent was committed would unlink what that agent's relink had just
+   * linked (Roadmap BUG-31).
+   */
+  private async relinkInTurn(projectId?: string): Promise<number> {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${AGENT_RELINK_LOCK}))`;
-        return this.relinkEvents(tx);
+        return this.relinkEvents(tx, projectId);
       },
       { maxWait: 10_000, timeout: 30_000 },
     );
   }
 
-  private async relinkEvents(db: Db): Promise<number> {
-    const names = await db.agentLogEvent.groupBy({ by: ['agentName'] });
+  private async relinkEvents(db: Db, projectId?: string): Promise<number> {
+    const names = await db.agentLogEvent.groupBy({
+      by: ['agentName'],
+      where: { projectId },
+    });
     const resolved = await this.resolve(
       names.map((item) => item.agentName),
       db,
@@ -319,10 +338,11 @@ export class AgentLedgerLinkService {
     for (const [name, actorId] of resolved) {
       const where: Prisma.AgentLogEventWhereInput = actorId
         ? {
+            projectId,
             agentName: name,
             OR: [{ agentActorId: null }, { agentActorId: { not: actorId } }],
           }
-        : { agentName: name, agentActorId: { not: null } };
+        : { projectId, agentName: name, agentActorId: { not: null } };
       const { count } = await db.agentLogEvent.updateMany({
         where,
         data: { agentActorId: actorId },
