@@ -1,0 +1,20 @@
+<h2 mat-dialog-title>Pasar a QA</h2>
+<mat-dialog-content>
+  <p>{{ data.task }}: este proyecto exige un revisor independiente.</p>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Revisor</mat-label>
+    <mat-select [formControl]="reviewer" cdkFocusInitial>
+      @for (candidate of data.reviewers; track candidate.id) {
+        <mat-option [value]="candidate.id"
+          >{{ candidate.displayName }} ({{ actorKindLabel(candidate.kind) }})</mat-option
+        >
+      }
+    </mat-select>
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button type="button" [disabled]="!reviewer.value" (click)="confirm()">
+    Pasar a QA
+  </button>
+</mat-dialog-actions>

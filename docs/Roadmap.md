@@ -67,7 +67,6 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| BUG-23 | Board cannot move tasks to QA when reviewer required | P3 | — | Reproduced by the UI e2e suite (TEST-02d, specs/02-proyectos/configuracion.spec.ts): with "Exigir un revisor independiente" on (BR-013), dragging a card from EN DESARROLLO to QA always fails, because the board never asks for a reviewer nor sends one; the card goes back with "This project requires a reviewer to move a task to QA" (English, BUG-22). Only the task page can make that move. | TODO | — | — | — |
 | GAP-63 | Removed member stays as owner in the Roadmap | P3 | — | Removing a member unassigns their open tasks in PM Hub, but their name stays in the Owner cell or entry of those rows (found while fixing BUG-29), so an agent reading the document still sees them holding the work. Acceptance check: after a removal the rows of the tasks they held no longer name them, in the three formats, and a later sync raises no conflict. | TODO | — | — | — |
 
 ## Out of scope

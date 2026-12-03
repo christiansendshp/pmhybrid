@@ -18,6 +18,7 @@ import { WaitingService } from '../../core/waiting.service.js';
 import { TaskCard, TasksService } from '../../core/tasks.service.js';
 import { BoardMemory } from '../../core/board-query.js';
 import { Viewport } from '../../core/viewport.js';
+import { ReviewerDialog } from '../../shared/reviewer-dialog/reviewer-dialog.js';
 import { COLUMN_CAP, Kanban } from './kanban.js';
 
 function card(overrides: Partial<TaskCard> = {}): TaskCard {
@@ -98,12 +99,14 @@ describe('Kanban (brief §15)', () => {
   let unresolvedNames: ReturnType<typeof vi.fn>;
   let spans: ReturnType<typeof vi.fn>;
   let openDialog: ReturnType<typeof vi.fn>;
-  /** What the person answers the dialog that asks why a task goes back from QA: text, or undefined for cancelling. */
+  let reviewers: ReturnType<typeof vi.fn>;
+  /** What the person answers a dialog the board opens: text (a reason, a reviewer's id), or undefined for cancelling. */
   let dialogAnswer: string | undefined;
 
   beforeEach(() => {
     dialogAnswer = undefined;
     openDialog = vi.fn(() => ({ afterClosed: () => of(dialogAnswer) }));
+    reviewers = vi.fn().mockResolvedValue([]);
     listMembers = vi.fn().mockResolvedValue([]);
     registerLedgerAgent = vi.fn().mockResolvedValue({ id: 'new', displayName: 'ghost' });
     getWaiting = vi.fn().mockResolvedValue({
@@ -152,7 +155,10 @@ describe('Kanban (brief §15)', () => {
             ],
           },
         ]),
-        { provide: TasksService, useValue: { listForProject, transition, table, spans } },
+        {
+          provide: TasksService,
+          useValue: { listForProject, transition, table, spans, reviewers },
+        },
         { provide: MatDialog, useValue: { open: openDialog } },
         { provide: WaitingService, useValue: { get: getWaiting } },
         { provide: RisksService, useValue: { get: getRisks } },
@@ -778,6 +784,105 @@ describe('Kanban (brief §15)', () => {
 
       expect(openDialog).not.toHaveBeenCalled();
       expect(transition).toHaveBeenCalledWith('p1', 'qa-1', 'TERMINADA');
+    });
+  });
+
+  describe('moving a card to QA where a reviewer is required (Roadmap BUG-23)', () => {
+    const inDevelopment = card({ id: 'dev-1', status: 'EN_DESARROLLO', roadmapTable: 'ACTIVE' });
+    const developer = { id: 'codex', displayName: 'Codex', kind: 'AI_AGENT' };
+    const ana = { id: 'ana', displayName: 'Ana García', kind: 'HUMAN' };
+
+    async function board(required = true) {
+      TestBed.inject(ProjectContext).project.set({ qaApprovalRequired: required } as never);
+      return render([inDevelopment]);
+    }
+
+    const dropOnQa = (component: Kanban) =>
+      component.onDrop(
+        {
+          item: { data: inDevelopment },
+          previousContainer: { id: component.listId('none', 'EN_DESARROLLO') },
+          container: { id: component.listId('none', 'QA') },
+        } as unknown as CdkDragDrop<TaskCard[]>,
+        'QA',
+      );
+
+    const statusOnBoard = (component: Kanban) =>
+      component.cards().find((candidate) => candidate.id === 'dev-1')?.status;
+
+    it('asks who reviews it, offering everyone who may approve QA but the assignee', async () => {
+      reviewers.mockResolvedValue([developer, ana]);
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect(openDialog).toHaveBeenCalledWith(ReviewerDialog, {
+        data: { task: 'Build API', reviewers: [ana], previous: null },
+      });
+    });
+
+    it('sends the reviewer chosen with the move', async () => {
+      reviewers.mockResolvedValue([ana]);
+      dialogAnswer = 'ana';
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect(transition).toHaveBeenCalledWith('p1', 'dev-1', 'QA', 'ana');
+    });
+
+    it('sends nothing and leaves the card where it was when the person cancels', async () => {
+      reviewers.mockResolvedValue([ana]);
+      dialogAnswer = undefined;
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect({ sent: transition.mock.calls.length, status: statusOnBoard(component) }).toEqual({
+        sent: 0,
+        status: 'EN_DESARROLLO',
+      });
+    });
+
+    it('says why the card cannot move when only its assignee may approve QA', async () => {
+      reviewers.mockResolvedValue([developer]);
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect(component.boardError()).toBe(
+        'PMH-1 no puede pasar a QA: este proyecto exige un revisor independiente y no hay otro miembro que pueda aprobar QA.',
+      );
+    });
+
+    it('neither asks nor sends anything when nobody can be named', async () => {
+      reviewers.mockResolvedValue([]);
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect([openDialog.mock.calls.length, transition.mock.calls.length]).toEqual([0, 0]);
+    });
+
+    it('says it could not read who may review, and sends nothing, when that list does not load', async () => {
+      reviewers.mockRejectedValue(new Error('offline'));
+      const { component } = await board();
+
+      await dropOnQa(component);
+
+      expect({ error: component.boardError(), sent: transition.mock.calls.length }).toEqual({
+        error: 'No se pudo leer quién puede revisar.',
+        sent: 0,
+      });
+    });
+
+    it('asks nothing where the project does not require a reviewer', async () => {
+      const { component } = await board(false);
+
+      await dropOnQa(component);
+
+      expect(openDialog).not.toHaveBeenCalled();
+      expect(transition).toHaveBeenCalledWith('p1', 'dev-1', 'QA');
     });
   });
 

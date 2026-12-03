@@ -312,6 +312,9 @@ Now:
   such. What a document cannot do either is close a task that is in QA: sync raises a
   `QA_APPROVAL_REQUIRED` conflict instead (Roadmap GAP-41), which needs `task.qa.approve`
   to approve and nothing to leave the task in QA.
+  On the board, dropping a card on `QA` in such a project asks who reviews it before
+  anything is sent, offering the members who may approve other than the assignee
+  (ADR-033, Roadmap BUG-23); cancelling, or having nobody to name, sends nothing.
 - Existing databases pick the new keys up by re-running `prisma db seed`
   (it only adds); roles edited via `PATCH /roles/:id/permissions` are not
   touched, so grant `task.write`/`conflict.resolve` to any custom-edited role

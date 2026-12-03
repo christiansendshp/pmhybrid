@@ -1,5 +1,6 @@
 import { test, expect, resetBeforeAll, useRole } from '../../fixtures/test';
 import { DEMO_DOCS, editDoc, ledgerEntry } from '../../fixtures/docs';
+import { sendsTransition } from '../../fixtures/drag';
 import { KanbanPage, STATUS_LABEL } from '../../pages/kanban.page';
 import { ProjectShell } from '../../pages/project-shell.page';
 import { ProjectSettingsPage } from '../../pages/project-settings.page';
@@ -76,35 +77,56 @@ test.describe('efecto en el tablero', () => {
     });
   });
 
-  test('con revisor independiente exigido, el tablero no deja pasar a QA sin revisor y el detalle sí con uno', async ({
+  test('con revisor independiente exigido, el tablero lo pide antes de pasar a QA y el detalle lo deja elegir', async ({
     page,
   }) => {
     const kanban = new KanbanPage(page);
     const settings = new ProjectSettingsPage(page);
     const detail = new TaskDetailPage(page);
+    const asking = page.getByRole('dialog', { name: 'Pasar a QA' });
+    const qaReviewer = page.getByRole('option', {
+      name: `${PERSONAS.qa.displayName} (Humano)`,
+      exact: true,
+    });
 
     await test.step('Dado que el OWNER exige un revisor independiente en Mobile App', async () => {
       await settings.goto(MOBILE.id);
       await settings.checkbox('Exigir un revisor independiente para pasar una tarea a QA').check();
       await settings.save();
     });
-    await test.step('Cuando arrastra MA-2 de EN DESARROLLO a QA, entonces se rechaza y la tarjeta vuelve', async () => {
+    await test.step('Cuando arrastra MA-2 de EN DESARROLLO a QA y cancela el pedido de revisor, entonces no se pide el cambio y la tarjeta sigue', async () => {
       await kanban.goto(MOBILE.id);
-      await kanban.drag('MA-2', 'EN_DESARROLLO', 'QA');
-      await expect(kanban.boardAlert).toBeVisible();
-      await expect(kanban.boardAlert).toContainText('exige un revisor');
+      const sent = await sendsTransition(page, async () => {
+        await kanban.drag('MA-2', 'EN_DESARROLLO', 'QA');
+        await asking.getByRole('button', { name: 'Cancelar' }).click();
+      });
+      expect(sent).toBe(false);
       await expect(kanban.cardIn('EN_DESARROLLO', 'MA-2')).toBeVisible();
       await expect(kanban.cardIn('QA', 'MA-2')).toHaveCount(0);
     });
-    await test.step('Cuando la pasa a QA desde el detalle eligiendo a la QA como revisora, entonces queda en QA', async () => {
+    await test.step('Cuando la arrastra otra vez y elige a la QA como revisora, entonces queda en QA', async () => {
+      await kanban.drag('MA-2', 'EN_DESARROLLO', 'QA');
+      await asking.getByRole('combobox', { name: 'Revisor' }).click();
+      await qaReviewer.click();
+      const answered = page.waitForResponse(
+        (r) => r.url().includes('/transition') && r.request().method() === 'POST' && r.ok(),
+      );
+      await asking.getByRole('button', { name: 'Pasar a QA' }).click();
+      await answered;
+      await expect(kanban.cardIn('QA', 'MA-2')).toBeVisible();
+    });
+    await test.step('Y el detalle la muestra con su revisora', async () => {
       await detail.goto(MOBILE.id, seededTaskId(MOBILE.id, 'MA-2'));
-      await detail.transition.getByRole('combobox', { name: /Revisor/ }).click();
-      await page
-        .getByRole('option', { name: `${PERSONAS.qa.displayName} (Humano)`, exact: true })
-        .click();
-      await detail.transitionButton('QA').click();
       await expect(detail.statusLine()).toContainText('Estado: QA');
       await expect(detail.detail('Revisor')).toContainText(PERSONAS.qa.displayName);
+    });
+    await test.step('Cuando desde el detalle la devuelve y la vuelve a pasar a QA eligiendo revisora, entonces queda en QA', async () => {
+      await detail.transitionButton('EN DESARROLLO').click();
+      await expect(detail.statusLine()).toContainText('Estado: EN DESARROLLO');
+      await detail.transition.getByRole('combobox', { name: /Revisor/ }).click();
+      await qaReviewer.click();
+      await detail.transitionButton('QA').click();
+      await expect(detail.statusLine()).toContainText('Estado: QA');
     });
   });
 

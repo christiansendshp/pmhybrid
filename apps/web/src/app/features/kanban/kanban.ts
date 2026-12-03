@@ -6,6 +6,11 @@ import { ExportTasks } from '../../shared/export-tasks/export-tasks.js';
 import { TaskTable } from '../task-table/task-table.js';
 import { ReviewQueue } from '../review-queue/review-queue.js';
 import { NoteDialog } from '../../shared/note-dialog/note-dialog.js';
+import {
+  ReviewerDialog,
+  type ReviewerCandidate,
+  type ReviewerDialogData,
+} from '../../shared/reviewer-dialog/reviewer-dialog.js';
 import { RisksService, type ProjectRisks } from '../../core/risks.service.js';
 import { DependenciesView } from '../dependencies/dependencies.js';
 import { WaitingView } from '../waiting/waiting.js';
@@ -570,8 +575,7 @@ export class Kanban implements OnInit {
     // the role cannot make (Roadmap BUG-24, BUG-25). Nothing is sent.
     const refusal = dropRefusal(card, toStatus, this.context.permissions());
     if (refusal) {
-      this.wipNotice.set(null);
-      this.boardError.set(refusal);
+      this.sayNotMoved(refusal);
       return;
     }
     // A task sent back from QA says why, if the person wants to; cancelling leaves it where it was (Roadmap TASK-28).
@@ -582,6 +586,15 @@ export class Kanban implements OnInit {
         return;
       }
       reason = answer;
+    }
+    // Where the project requires an independent reviewer, the move to QA names one (BR-013, Roadmap BUG-23).
+    let reviewerId: string | null = null;
+    if (toStatus === 'QA' && this.context.project()?.qaApprovalRequired) {
+      const chosen = await this.askReviewer(card);
+      if (chosen === undefined) {
+        return;
+      }
+      reviewerId = chosen;
     }
     this.boardError.set(null);
     // Open the column it lands in: sorted past the cap it would seem to have vanished. It is in the lane
@@ -601,10 +614,14 @@ export class Kanban implements OnInit {
         existing.id === card.id ? { ...existing, status: toStatus } : existing,
       ),
     );
+    // Only what the move carries is sent: the reviewer going to QA, the reason coming back from it.
+    const carried: [reviewerActorId?: string | null, note?: string] = reviewerId
+      ? [reviewerId]
+      : reason
+        ? [null, reason]
+        : [];
     try {
-      await (reason
-        ? this.tasksService.transition(this.projectId, card.id, toStatus, null, reason)
-        : this.tasksService.transition(this.projectId, card.id, toStatus));
+      await this.tasksService.transition(this.projectId, card.id, toStatus, ...carried);
     } catch (error) {
       this.boardError.set(describeHttpError(error, 'No se pudo mover la tarea.'));
     }
@@ -623,6 +640,38 @@ export class Kanban implements OnInit {
       },
     });
     return firstValueFrom(dialogRef.afterClosed());
+  }
+
+  /**
+   * Who reviews a task going to QA, or `undefined` when the move is not to be made: the person
+   * cancels, or nobody can be named, which the board then says.
+   */
+  private async askReviewer(card: TaskCard): Promise<string | undefined> {
+    let candidates: ReviewerCandidate[];
+    try {
+      const approvers = await this.tasksService.reviewers(this.projectId);
+      candidates = approvers.filter((approver) => approver.id !== card.assigneeActorId);
+    } catch (error) {
+      this.sayNotMoved(describeHttpError(error, 'No se pudo leer quién puede revisar.'));
+      return undefined;
+    }
+    if (candidates.length === 0) {
+      this.sayNotMoved(
+        `${card.externalId ?? 'La tarea'} no puede pasar a QA: este proyecto exige un revisor independiente y no hay otro miembro que pueda aprobar QA.`,
+      );
+      return undefined;
+    }
+    const dialogRef = this.dialog.open<ReviewerDialog, ReviewerDialogData, string | undefined>(
+      ReviewerDialog,
+      { data: { task: card.title, reviewers: candidates, previous: card.reviewerActorId } },
+    );
+    return firstValueFrom(dialogRef.afterClosed());
+  }
+
+  /** Says why a card stays where it was. */
+  private sayNotMoved(why: string): void {
+    this.wipNotice.set(null);
+    this.boardError.set(why);
   }
 
   /** A move into a full column goes through, and says that the column is now past its limit. */

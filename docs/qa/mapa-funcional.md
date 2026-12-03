@@ -109,7 +109,7 @@ Reglas que acompañan:
   `task.reassign.locked` (OWNER, PROJECT_ADMIN, PM) y queda auditado; la tarjeta y el detalle muestran
   `Asignación fija`.
 - **Aprobación QA requerida (BR-013, por proyecto, apagada por defecto):** pasar a QA exige un revisor con
-  `task.qa.approve` que no sea el asignado. El tablero nunca manda revisor (A-09).
+  `task.qa.approve` que no sea el asignado. El tablero lo pide antes de mandar el cambio (A-09, BUG-23, ADR-033).
 - **Límites WIP** (desarrollo, QA, por agente): avisan, no impiden mover.
 - **Dependencias abiertas:** marcan la tarjeta como bloqueada (`Depende de n · m abierta(s)`), no impiden
   moverla.
@@ -148,8 +148,8 @@ qué, los mensajes de la API se muestran en español, el tablero en pantalla rel
 `Sincronizar ahora` (sigue sin haber push de otra cosa que notificaciones: es el header el que avisa) y un actor
 desactivado deja de ser asignable. Lo que este mapa dice del código en §1 a §5 (por ejemplo, que solo la API
 rechaza con un 403 en inglés) describe el estado anterior. A-15 (BUG-29) quedó
-arreglado el 2026-12-03 (ADR-031), y A-05 (BUG-26) el mismo día (ADR-032: sincronizar pide `task.write`). Sigue
-abierto A-09 (BUG-23).
+arreglado el 2026-12-03 (ADR-031), y el mismo día A-05 (BUG-26, ADR-032: sincronizar pide `task.write`) y A-09
+(BUG-23, ADR-033: el tablero pide el revisor).
 
 | ID   | Qué                                                                                                                                                                                                                    | Efecto en la suite                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -161,7 +161,7 @@ abierto A-09 (BUG-23).
 | A-06 | Un drop ilegal devuelve la tarjeta sin explicar por qué; el escenario pide "se explica por qué". Cualquiera puede arrastrar (VIEWER incluido) y la API rechaza con un mensaje en inglés.                               | El test afirma la explicación como pide el escenario y queda como bug esperado.                                                                           |
 | A-07 | WR-6 está PENDIENTE con asignado (Demo Human) en el seed, aunque PENDIENTE significa "sin asignar".                                                                                                                    | No se usa WR-6 como testigo de PENDIENTE.                                                                                                                 |
 | A-08 | En una fila desaparecida, `Conservar versión del documento` cierra la tarea como TERMINADA sin decirlo.                                                                                                                | El test de restauración usa `Restaurar la fila en el Roadmap`.                                                                                            |
-| A-09 | Con aprobación QA requerida, arrastrar a QA siempre falla (el tablero no manda revisor).                                                                                                                               | Cubierto en Settings → efecto en el tablero.                                                                                                              |
+| A-09 | Con aprobación QA requerida, arrastrar a QA siempre falla (el tablero no manda revisor).                                                                                                                               | Verificado; arreglado el 2026-12-03 (ADR-033). Cubierto en Settings → efecto en el tablero.                                                               |
 | A-10 | Los mensajes de error de la API llegan en inglés (`This dependency would create a cycle`, `Missing permission: …`, `Remove or move its subtasks first`). El escenario pide "errores entendibles" en una UI en español. | Los tests afirman el texto que se ve y el reporte lo lista como bug de idioma.                                                                            |
 | A-11 | El tablero no se refresca por WebSocket (el socket solo trae notificaciones): un cambio de otra persona aparece al recargar.                                                                                           | Las esperas usan el estado de la UI tras una acción o una recarga; el push por WebSocket se verifica en la campana.                                       |
 | A-12 | "Desactivación → desaparece de asignaciones": la desactivación no desasigna (BR-007 dice que no puede ser asignado; BUG-08 desasigna solo al quitar al miembro).                                                       | [SUPUESTO] "desaparece de asignaciones" = no figura entre los candidatos de `Asignar a`.                                                                  |
