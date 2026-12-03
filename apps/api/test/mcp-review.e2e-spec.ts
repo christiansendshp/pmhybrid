@@ -5,7 +5,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { Server } from 'node:http';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
@@ -17,7 +17,7 @@ import { createScratchDocsPath } from './helpers/scratch-docs.js';
  * (Roadmap TASK-10): thin adapters over the same transition, permissions, audit and comments the board uses.
  */
 describe('MCP tools for the QA handoff (e2e, Roadmap TASK-10)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication<Server>;
   let prisma: PrismaService;
   let ownerToken: string;
   let mcpUrl: URL;

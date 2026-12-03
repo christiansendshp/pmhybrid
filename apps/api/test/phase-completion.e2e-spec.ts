@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma, TaskSourceOrigin, TaskStatus } from '@prisma/client';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PhaseCompletionService } from './../src/modules/notifications/phase-completion.service.js';
 import { markFinishedPhasesAnnounced } from './../src/modules/notifications/phase-tallies.js';

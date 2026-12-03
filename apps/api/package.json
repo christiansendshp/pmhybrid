@@ -16,6 +16,7 @@
     "start:debug": "nest start --debug --watch -p tsconfig.watch.json",
     "start:prod": "node dist/main",
     "lint": "oxlint src/ test/",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",

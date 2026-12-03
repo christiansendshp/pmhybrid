@@ -103,6 +103,11 @@ jobs:
       - name: Build
         run: pnpm --filter api --filter web build
 
+      # The builds leave the tests out and Vitest does not check types, so the tests, the seed,
+      # the scripts and the Playwright suites are type-checked on their own (Roadmap GAP-65).
+      - name: Type check
+        run: pnpm typecheck
+
       # The API run also measures coverage and fails below the floor in
       # apps/api/vitest.config.ts (Roadmap TEST-01b); the web run has no floor yet.
       - name: Unit tests

@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma, TaskSourceOrigin, TaskStatus } from '@prisma/client';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { weekStartOf } from './../src/modules/metrics/pace.util.js';
 import { NON_WORK_ENTRY_TYPES } from './../src/modules/roadmap/roadmap-attributes.util.js';

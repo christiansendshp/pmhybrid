@@ -7,7 +7,7 @@ import {
   TaskStatus,
 } from '@prisma/client';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PeriodSummaryService } from './../src/modules/dashboard/period-summary.service.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';

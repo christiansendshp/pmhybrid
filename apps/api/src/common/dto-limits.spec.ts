@@ -122,7 +122,13 @@ describe('request length limits (Roadmap IMPROVEMENT-01b)', () => {
   it('bounds the email fields at the address limit', async () => {
     const email = `${'a'.repeat(LIMITS.EMAIL)}@example.com`;
 
-    for (const dto of [LoginDto, CreateUserDto, CreateAgentDto]) {
+    const dtos: (new () => object)[] = [
+      LoginDto,
+      CreateUserDto,
+      CreateAgentDto,
+    ];
+
+    for (const dto of dtos) {
       const errors = await validate(plainToInstance(dto, { email }));
       expect(errors.some((error) => error.property === 'email')).toBe(true);
     }

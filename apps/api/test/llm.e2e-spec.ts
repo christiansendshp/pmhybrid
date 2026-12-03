@@ -1,10 +1,10 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import { AppModule } from './../src/app.module.js';
 import { LLM_FETCH } from './../src/modules/llm/llm.types.js';
 import { TitleNormalizationService } from './../src/modules/title-normalization/title-normalization.service.js';
@@ -20,10 +20,10 @@ describe('LLM settings (Roadmap GAP-39a — e2e)', () => {
   let prisma: PrismaService;
   let adminToken: string;
   // What the provider answers, set per test: the suite never reaches the network.
-  let providerAnswer: ReturnType<typeof vi.fn>;
+  let providerAnswer: Mock<(...args: unknown[]) => Promise<unknown>>;
 
   beforeEach(async () => {
-    providerAnswer = vi.fn();
+    providerAnswer = vi.fn<(...args: unknown[]) => Promise<unknown>>();
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })

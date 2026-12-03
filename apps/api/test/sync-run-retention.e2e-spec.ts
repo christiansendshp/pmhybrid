@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SyncStatus, SyncTrigger } from '@prisma/client';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { SyncRunRetentionService } from './../src/modules/synchronization/sync-run-retention.service.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';

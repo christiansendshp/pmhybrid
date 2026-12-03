@@ -166,7 +166,7 @@ describe('working every project once the configuration is ready (Roadmap BUG-13)
     id: string;
     projectId: string;
     title: string;
-    state: 'PENDING' | 'FAILED' | null;
+    state: 'PENDING' | 'DONE' | 'FAILED' | null;
     /** Failures in a row; absent is none. */
     attempts?: number;
   }
@@ -369,7 +369,7 @@ describe('working every project once the configuration is ready (Roadmap BUG-13)
     const rows: Row[] = [
       { id: 'a', projectId: 'p1', title: LONG, state: null },
       { id: 'b', projectId: 'p2', title: 'corto', state: null },
-      { id: 'c', projectId: 'p3', title: LONG, state: 'NORMALIZED' },
+      { id: 'c', projectId: 'p3', title: LONG, state: 'DONE' },
     ];
     const { service, prisma } = world(rows);
     prisma.project.findMany.mockResolvedValue([

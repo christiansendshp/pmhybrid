@@ -27,10 +27,18 @@ pnpm test:e2e:cov      # api e2e with coverage and its floor
 pnpm test:backup          # the backup and restore-check scripts of deploy/backup, against a throwaway Postgres container (needs docker; Roadmap TASK-52)
 pnpm test:a11y          # web a11y only (root script -> pnpm --filter web test:a11y); needs Chromium: pnpm --filter web exec playwright install chromium
 pnpm test:e2e:ui          # the whole UI e2e suite (Roadmap TEST-02); one script per block: test:e2e:ui:smoke|equipo|proyectos|tareas|kanban|sync|vistas|recorridos
-pnpm test:e2e:ui:reset    # puts the suite's own database (pmhybrid_e2e_ui) back to its known state; pnpm test:e2e:ui:typecheck type-checks the suite
+pnpm test:e2e:ui:reset    # puts the suite's own database (pmhybrid_e2e_ui) back to its known state; pnpm test:e2e:ui:typecheck type-checks the suite alone
 pnpm -r lint            # oxlint (api) + eslint (web)
-pnpm -r build            # nest build + ng build (also the closest thing to a typecheck gate)
+pnpm -r build            # nest build + ng build
+pnpm typecheck          # builds shared-types, then type-checks everything the builds leave out too (below)
 ```
+
+`pnpm typecheck` (Roadmap GAP-65, ADR-035) exists because neither build reads the tests and Vitest does not check types. In
+the API it checks source, specs, e2e specs, helpers, the seed, `scripts/` and the Vitest configs
+(`apps/api/tsconfig.typecheck.json`); in the web app the application, its specs, the UI e2e suite and, through
+`apps/web/tsconfig.tools.json`, the accessibility suite and the Playwright and Vitest configs. Templates are type-checked by
+`ng build` and `ng test`, not here. The API is an ES module, so a package subpath without an `exports` map is imported with its
+file extension (`import type { App } from 'supertest/types.js'`).
 
 `pnpm test:e2e` needs a migrated, seeded Postgres — most specs log in as the
 seeded demo actor (`prisma/demo-credentials.ts`). Outside CI it runs against
@@ -254,7 +262,7 @@ else again. So a spec counts only on this:
 
 ## CI
 
-`.github/workflows/ci.yml` (Roadmap GAP-17) runs `lint` → `build` → unit
+`.github/workflows/ci.yml` (Roadmap GAP-17) runs `lint` → `build` → `typecheck` (Roadmap GAP-65) → unit
 tests (the API with its coverage floor) → `prisma migrate deploy` + `prisma db seed` → `test:e2e:cov` (its own floor), on every
 push and PR against `main`/`develop`, against a fresh `postgres:17-alpine`
 service container (its own `DATABASE_URL`, set at the job's `env:` level —

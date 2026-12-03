@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": ["../api/node_modules/@types"]
+  },
+  "include": [
+    "a11y/**/*.ts",
+    "playwright.config.a11y.mts",
+    "playwright.config.e2e.mts",
+    "vitest-base.config.ts"
+  ]
+}

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { Server } from 'node:http';
 import WebSocket from 'ws';
 import { AppModule } from './../src/app.module.js';
 import { MAX_CLIENT_MESSAGE_BYTES } from './../src/modules/realtime/notifications.gateway.js';
@@ -100,7 +100,7 @@ function onceOpen(client: WebSocket, timeoutMs = 5000): Promise<void> {
  * by a real conflict-raising sync.
  */
 describe('Realtime notifications gateway (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication<Server>;
   let ownerToken: string;
   let wsUrl: string;
   const openSockets: WebSocket[] = [];

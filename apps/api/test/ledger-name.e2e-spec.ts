@@ -9,7 +9,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { Server } from 'node:http';
 import { AppModule } from './../src/app.module.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
 import { assignProjectRole } from './helpers/roles.js';
@@ -48,7 +48,7 @@ const LEDGER = `# Agents log
  * skill decides who holds a task by comparing the agent it is given with the ledger's, exactly.
  */
 describe('The ledger name and whoami (e2e, Roadmap TASK-04)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication<Server>;
   let ownerToken: string;
   let mcpUrl: URL;
 

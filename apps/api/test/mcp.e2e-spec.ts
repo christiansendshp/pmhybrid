@@ -7,7 +7,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types';
+import type { Server } from 'node:http';
 import { AppModule } from './../src/app.module.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
 import { assignProjectRole } from './helpers/roles.js';
@@ -21,7 +21,7 @@ import { createScratchDocsPath } from './helpers/scratch-docs.js';
  * is exercised for real, not assumed safe from reading the SDK's docs.
  */
 describe('MCP server for agent task operations (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication<Server>;
   let ownerToken: string;
   let mcpUrl: URL;
 
