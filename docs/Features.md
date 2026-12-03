@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 225
-- Latest verification: `VALIDAR green 239s; 2 new tests failed before; Chromium keeps focus` (2026-12-03)
+- Verified capabilities: 226
+- Latest verification: `VALIDAR green 216s; moved rows hash equals the originals` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -240,3 +240,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-57 | a project page asks once for the project and once for its members. Decided: a resolver replaces the member guard (its spec replaced by project.resolver.spec) and ProjectMembers keeps one copy per page; not a root cache, which a rename would leave stale | routed web spec: 2 of each before, 1 after; VALIDAR green | log:GAP-57 | 2026-12-03 |
 | GAP-58 | My Projects draws the 50 newest and offers the rest (ADR-029): scanning every row was the cost, not the API or the drawing; no browser test passes half its limit | CI 47179379636: 110 passed, slowest 8.5s, my projects 25.3s to 2.8s | log:GAP-58 | 2026-12-03 |
 | GAP-60 | My Projects keeps keyboard focus on one show-more button that changes its text; the cap is now in the product flows | VALIDAR green 239s; 2 new tests failed before; Chromium keeps focus | log:GAP-60 | 2026-12-03 |
+| GAP-61 | Moved DEC-001..006, BUG-17, DEPENDENCY-01/02, GAP-43 and TASK-05 word for word to docs/history/Roadmap-closed-20261203.md; their work is indexed under TECH_DEBT-01, GAP-33, UX-05, TASK-26, TASK-09 and TASK-25 | VALIDAR green 216s; moved rows hash equals the originals | log:GAP-61 | 2026-12-03 |
