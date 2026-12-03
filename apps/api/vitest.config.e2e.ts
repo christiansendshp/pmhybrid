@@ -19,6 +19,11 @@ export default defineConfig({
     setupFiles: ['./test/setup-shared-prisma.ts'],
     // Files in parallel, bounded by the connections each holds (see e2e-limits.ts).
     maxWorkers: E2E_MAX_WORKERS,
+    // A worker loads the application once for all the files it runs, instead of once per file, which
+    // was a third of the suite's time (ADR-027). Every test still boots an application of its own.
+    // What a file changes outside that application it must put back, and `vi.mock` is not for here:
+    // the module may already be loaded. Override the provider in the testing module instead.
+    isolate: false,
     env: {
       // Every e2e worker boots the whole app; a scheduler in each one would
       // keep syncing every project in the shared database (including ones

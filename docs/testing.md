@@ -44,9 +44,22 @@ Re-run `test:e2e:db:setup` after adding a new Prisma migration.
 ## e2e conventions worth knowing before adding a spec
 
 - Each spec file boots its own full `Nest.js` app (`Test.createTestingModule`)
-  in `beforeEach`/`afterEach` — expensive, but gives every spec file a clean
-  slate isolated from the others' in-memory state (not from the shared
-  database — see below).
+  in `beforeEach`/`afterEach` — expensive, but every test gets an application
+  with a clean in-memory state (not a clean database — see below).
+- **The files a worker runs share its loaded modules and globals**
+  (`isolate: false` in `vitest.config.e2e.ts`, ADR-027, Roadmap GAP-52): the
+  application is imported once per worker instead of once per file. So:
+  - A spec that changes something outside its application (a spy, `process.env`,
+    a global, a prototype) puts it back in the same test, its `finally` or its
+    `afterEach`.
+  - No `vi.mock` in an e2e spec: the module may already be loaded. Override the
+    provider in the testing module instead.
+  - `test/setup-shared-prisma.ts` runs before every file; what it patches goes
+    in once per worker, kept on `globalThis`.
+  - Which files share a worker changes from run to run. To chase a suspected
+    order dependence, repeat the run with `--sequence.shuffle.files` and
+    `--sequence.seed=<n>`; a failure that goes away with `--isolate` means a
+    file is leaking.
 - **Local e2e database.** `vitest.config.e2e.ts` points local (non-CI) runs
   at a separate `pmhybrid_test` database (`test.env.DATABASE_URL`, gated on
   `!process.env.CI`) instead of the dev database `docker compose`/the API dev

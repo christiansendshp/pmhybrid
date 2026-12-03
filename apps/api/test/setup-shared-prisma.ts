@@ -12,11 +12,23 @@ import { E2E_CONNECTIONS_PER_FILE } from './e2e-limits.js';
  *
  * Nothing else changes: each test still gets its own application, module graph and providers,
  * and the database is the same shared one it always was.
+ *
+ * The files a worker runs share its modules and globals (`isolate: false`, ADR-027), and this file
+ * runs again before each of them: what lasts as long as the worker is kept on `globalThis`, so the
+ * patch goes in once, while the client is still opened and ended file by file.
  */
-let shared: PrismaService | undefined;
+interface SharedPrismaState {
+  prisma?: PrismaService;
+  patched?: boolean;
+}
+
+const worker = globalThis as typeof globalThis & {
+  e2eSharedPrisma?: SharedPrismaState;
+};
+const state: SharedPrismaState = (worker.e2eSharedPrisma ??= {});
 
 function sharedPrisma(): PrismaService {
-  if (!shared) {
+  if (!state.prisma) {
     // Its own pool is capped: left at Prisma's default (twice the cores, plus one) a score of files
     // would hold more connections than the database accepts (`too many clients already`).
     const url = new URL(process.env.DATABASE_URL ?? '');
@@ -25,21 +37,24 @@ function sharedPrisma(): PrismaService {
     // The first query connects, and an application that closes must not end the connection the next one uses.
     prisma.onModuleInit = async () => undefined;
     prisma.onModuleDestroy = async () => undefined;
-    shared = prisma;
+    state.prisma = prisma;
   }
-  return shared;
+  return state.prisma;
 }
 
-const compile = TestingModuleBuilder.prototype.compile;
-TestingModuleBuilder.prototype.compile = function (
-  this: TestingModuleBuilder,
-  options?: Parameters<TestingModuleBuilder['compile']>[0],
-) {
-  this.overrideProvider(PrismaService).useValue(sharedPrisma());
-  return compile.call(this, options);
-};
+if (!state.patched) {
+  const compile = TestingModuleBuilder.prototype.compile;
+  TestingModuleBuilder.prototype.compile = function (
+    this: TestingModuleBuilder,
+    options?: Parameters<TestingModuleBuilder['compile']>[0],
+  ) {
+    this.overrideProvider(PrismaService).useValue(sharedPrisma());
+    return compile.call(this, options);
+  };
+  state.patched = true;
+}
 
 afterAll(async () => {
-  await shared?.$disconnect();
-  shared = undefined;
+  await state.prisma?.$disconnect();
+  state.prisma = undefined;
 });
