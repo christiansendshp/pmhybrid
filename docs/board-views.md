@@ -88,7 +88,9 @@ filters.
 **Estado** (`status`) keeps the tasks of one column of the board and combines with every other filter.
 The board still draws its five columns, so a card can be dragged to another one; a card moved out of the
 status asked leaves the view, as with any filter. The queue of reviews is always the tasks in QA: it does
-not offer the filter, and says "Esta vista no usa: estado." when one is carried to it.
+not offer the filter, and says "Esta vista no usa: estado." when one is carried to it. **Limpiar filtros**
+stays there on purpose: it is how a person drops the carried status from that view, although the queue
+looks the same, so the next view is not narrowed by it.
 
 **Exportar CSV**, on the board and on the list, downloads the tasks the filters keep and nothing else,
 as `tareas-<project>-<day>.csv`. It only reads, so any member who sees the project may use it.
