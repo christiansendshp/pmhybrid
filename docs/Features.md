@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 215
-- Latest verification: `check, lint, build, unit (api 1065, web 818), e2e 751 green; board, list, review and 375px checked in the browser on a throwaway DB` (2026-12-03)
+- Verified capabilities: 216
+- Latest verification: `ingestion spec 13 passed (3 new); VALIDAR green: check, lint, build, unit api 1068 web 818, e2e 751, 308 s` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -230,3 +230,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-48 | Web unit tests get a 15 s test and hook timeout in apps/web/vitest-base.config.ts (angular.json runnerConfig true; the builder reads only vitest-base.config.*, a vitest.config.ts is ignored). Same margin approach as the api e2e config; reversible, no ADR. | web suite 778 passed 3 of 3 under 20 CPU burners (109-137 s, 52 s alone); a 7 s probe passes with the file and times out at 5 s without it; VALIDAR green | log:GAP-48 | 2026-11-04 |
 | GAP-50 | A blocked task stays a PAUSE row with category BLOQUEO, BLOQUEADA and the cause in its Description, and the skill's status words are not extended; PM Hub tasks whose row left the Roadmap with no closing entry stay open (BR-003). The owner chose both on 2026-11-05 (ADR-025). | self-decisions spec 4 passed; VALIDAR green: check, lint, build, unit, e2e 746 passed | log:GAP-50 | 2026-11-05 |
 | TASK-53 | Filter the Kanban by status (address, board, list and task-table API; the review queue ignores it and says so) and export to CSV from board and list: only what the filters keep, every page; semicolons, CRLF and UTF-8 BOM for Spanish Excel; no cell runs as a formula | check, lint, build, unit (api 1065, web 818), e2e 751 green; board, list, review and 375px checked in the browser on a throwaway DB | log:TASK-53 | 2026-12-03 |
+| GAP-51 | PM Hub reads a ledger archive that differs from its pointer SHA-256 only in line endings (it also tries the text all LF and all CRLF) and still refuses changed text; .gitattributes keeps this repo's ledger and archives in LF. Both, because the reader fix covers other repositories and the attribute covers other readers of the hash. | ingestion spec 13 passed (3 new); VALIDAR green: check, lint, build, unit api 1068 web 818, e2e 751, 308 s | log:GAP-51 | 2026-12-03 |

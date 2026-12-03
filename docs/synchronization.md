@@ -147,6 +147,11 @@ segment` section with an archive path + SHA-256), ingest the referenced
      repository root (`docs/history/Agentslog-….md`) while the project's
      files are read from its docs folder, where it is `history/…` (Roadmap
      BUG-09); a hash that does not match still means the archive is not read.
+     Line endings are the one difference that does not count (Roadmap
+     GAP-51): git may turn LF into CRLF between the hashing and the reading,
+     so the archive is also accepted when its text, with every ending LF or
+     every ending CRLF, has the hash. This repository also pins its ledger and
+     its archives to LF (`.gitattributes`).
    - **The word is the one the agent wrote.** The latest skill writes the task's
      Name after the status (`DONE | Name`); the parser reads the word before it,
      and a word stored with its Name by an earlier version is made the word

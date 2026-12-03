@@ -27,6 +27,19 @@ export function archiveCandidates(archivePath: string): string[] {
 }
 
 /**
+ * Whether an archive is the one its pointer hashed (Roadmap GAP-51). Git may rewrite the line endings
+ * between the hashing and the reading (a Windows checkout, or a rotation of a ledger checked out that
+ * way), which changes the bytes and nothing the ledger says: the same text with all its line endings LF,
+ * or all CRLF, counts too. Any other difference does not.
+ */
+export function archiveMatches(content: string, sha256: string): boolean {
+  const lf = content.replaceAll('\r\n', '\n');
+  return [content, lf, lf.replaceAll('\n', '\r\n')].some(
+    (variant) => createHash('sha256').update(variant).digest('hex') === sha256,
+  );
+}
+
+/**
  * Parses Agentslog.md, following a `## Previous segment` rotation pointer
  * exactly once and verifying its SHA-256 before trusting it (the
  * disappeared-row hazard in docs/synchronization.md step 6 depends on this
@@ -61,10 +74,7 @@ export class AgentslogIngestionService {
       return hot.entries;
     }
 
-    const actualHash = createHash('sha256')
-      .update(archiveContent)
-      .digest('hex');
-    if (actualHash !== hot.previousSegment.sha256) {
+    if (!archiveMatches(archiveContent, hot.previousSegment.sha256)) {
       // "verifying its hash before trusting its content" — a mismatch means
       // don't trust it; fall back to hot-log-only rather than ingest
       // possibly-tampered-with or corrupted history.

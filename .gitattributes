@@ -3,3 +3,7 @@
 *.sh text eol=lf
 **/Dockerfile text eol=lf
 *.conf text eol=lf
+# A rotation pointer states the SHA-256 of its archive's bytes, so the ledger that gets rotated and
+# the archives it leaves keep LF on every checkout (Roadmap GAP-51).
+docs/Agentslog.md text eol=lf
+docs/history/*.md text eol=lf

@@ -119,6 +119,38 @@ describe('AgentslogIngestionService.parseWithArchive (Roadmap BUG-09)', () => {
     expect(ids(entries)).toEqual(['PMH-8']);
   });
 
+  const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+
+  it.each([
+    ['checked out with CRLF what was hashed with LF', crlf(ARCHIVE), ARCHIVE],
+    ['checked out with LF what was hashed with CRLF', ARCHIVE, crlf(ARCHIVE)],
+  ])(
+    'reads an archive that differs from its hash only in line endings: %s (Roadmap GAP-51)',
+    async (_case, onDisk, hashed) => {
+      const { service } = serviceWith({ 'history/a.md': onDisk });
+
+      const entries = await service.parseWithArchive(
+        'docs',
+        hotLog('history/a.md', sha(hashed)),
+      );
+
+      expect(ids(entries)).toEqual(['PMH-7', 'PMH-8']);
+    },
+  );
+
+  it('still refuses an archive whose text changed, whatever its line endings (Roadmap GAP-51)', async () => {
+    const { service } = serviceWith({
+      'history/a.md': crlf(ARCHIVE).replace('Finished', 'Rewritten'),
+    });
+
+    const entries = await service.parseWithArchive(
+      'docs',
+      hotLog('history/a.md', sha(ARCHIVE)),
+    );
+
+    expect(ids(entries)).toEqual(['PMH-8']);
+  });
+
   it('goes on with the hot log when the archive is nowhere', async () => {
     const { service } = serviceWith({});
 
