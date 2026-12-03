@@ -129,6 +129,14 @@ describe('MyProjects (brief §19)', () => {
       expect(rows(root)).toBe(PROJECTS_CAP);
     });
 
+    it('does not promise every project while some are folded away (Roadmap BUG-32)', async () => {
+      const { root } = await renderWith(PROJECTS_CAP + 3);
+
+      expect(root.querySelector('.page-header__description')?.textContent?.trim()).toBe(
+        'Los proyectos de los que eres miembro, los más recientes primero.',
+      );
+    });
+
     it('says how many there are and offers the rest', async () => {
       const { text } = await renderWith(PROJECTS_CAP + 3);
 
