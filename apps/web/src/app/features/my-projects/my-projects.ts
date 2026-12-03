@@ -1,5 +1,15 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -50,6 +60,7 @@ export class MyProjects implements OnInit {
   private readonly projectsService = inject(ProjectsService);
   private readonly fb = inject(FormBuilder);
   private readonly dialog = inject(MatDialog);
+  private readonly injector = inject(Injector);
 
   readonly projects = signal<ProjectWithSummary[]>([]);
   readonly loading = signal(true);
@@ -63,6 +74,7 @@ export class MyProjects implements OnInit {
   readonly shownProjects = computed(() =>
     this.showAll() ? this.projects() : this.projects().slice(0, PROJECTS_CAP),
   );
+  private readonly projectLinks = viewChildren<ElementRef<HTMLAnchorElement>>('projectLink');
 
   readonly rollupStrategies = PROGRESS_ROLLUP_STRATEGIES;
   readonly rollupStrategyLabels = PROGRESS_ROLLUP_STRATEGY_LABELS;
@@ -84,6 +96,21 @@ export class MyProjects implements OnInit {
 
   statusLabel(status: string): string {
     return STATUS_LABELS[status] ?? status;
+  }
+
+  /**
+   * Shows every project, or goes back to the first ones. Showing them pushes the button below every
+   * row that appears, so the keyboard goes to the first of those rows (Roadmap BUG-33); folding them
+   * leaves it on the button.
+   */
+  toggleShowAll(): void {
+    const showing = !this.showAll();
+    this.showAll.set(showing);
+    if (showing) {
+      afterNextRender(() => this.projectLinks()[PROJECTS_CAP]?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 
   openCreateForm(): void {

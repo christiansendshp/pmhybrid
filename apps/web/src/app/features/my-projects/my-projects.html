@@ -92,7 +92,7 @@
         @for (project of shownProjects(); track project.id) {
           <tr>
             <td>
-              <a class="projects__name" [routerLink]="['/projects', project.id]">{{
+              <a #projectLink class="projects__name" [routerLink]="['/projects', project.id]">{{
                 project.name
               }}</a>
               @if (project.description) {
@@ -153,7 +153,7 @@
   @if (projects().length > cap) {
     <p class="projects-more">
       <!-- One button for both: swapping two would take the keyboard focus with the one pressed. -->
-      <button mat-button type="button" (click)="showAll.set(!showAll())">
+      <button mat-button type="button" (click)="toggleShowAll()">
         @if (showAll()) {
           Mostrar menos
         } @else {

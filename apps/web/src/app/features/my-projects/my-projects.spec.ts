@@ -165,24 +165,27 @@ describe('MyProjects (brief §19)', () => {
       expect(rows(root)).toBe(PROJECTS_CAP);
     });
 
-    it('keeps the keyboard on the button when it shows every project (Roadmap GAP-60)', async () => {
+    it('moves the keyboard to the first project that appeared when it shows every one (Roadmap BUG-33)', async () => {
       const { root, fixture } = await renderWith(PROJECTS_CAP + 3);
 
       more(root)!.focus();
       more(root)!.click();
       fixture.detectChanges();
+      await fixture.whenStable();
 
-      expect(document.activeElement).toBe(more(root));
+      expect(document.activeElement?.textContent?.trim()).toBe(`Proyecto ${PROJECTS_CAP}`);
     });
 
     it('keeps the keyboard on the button when it goes back to the first ones (Roadmap GAP-60)', async () => {
       const { root, fixture } = await renderWith(PROJECTS_CAP + 3);
       more(root)!.click();
       fixture.detectChanges();
+      await fixture.whenStable();
 
       more(root)!.focus();
       more(root)!.click();
       fixture.detectChanges();
+      await fixture.whenStable();
 
       expect(document.activeElement).toBe(more(root));
     });
