@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+.notifications__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The bell stands in for the word where the header has no room for it. */
+.notifications__icon {
+  display: none;
+}
+
+.notifications__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+  font: var(--mat-sys-label-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.notifications__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--mat-sys-surface-container);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+
+.notifications__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-1);
+}
+
+.notifications__empty {
+  margin: var(--space-2);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.notifications__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifications__item {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
+  p {
+    margin: 0 0 var(--space-1);
+    font: var(--mat-sys-body-medium);
+  }
+
+  &--unread {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+.notifications__item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  :host button {
+    white-space: nowrap;
+  }
+
+  .notifications__toggle {
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+
+  .notifications__icon {
+    display: inline-block;
+  }
+
+  .notifications__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* At phone width the header is full, so the panel is placed against the viewport, not the button. */
+@media (max-width: 600px) {
+  :host {
+    position: static;
+  }
+
+  .notifications__panel {
+    position: fixed;
+    top: 5.5rem;
+    right: var(--space-4);
+    left: var(--space-4);
+    width: auto;
+    max-height: calc(100dvh - 6.5rem);
+  }
+}

@@ -20,7 +20,7 @@ import { Timeline } from '../timeline/timeline.js';
 import type { LedgerSpans } from '../../core/timeline.js';
 import type { UnregisteredName } from '../../core/agent-lanes.js';
 import { SynchronizationService } from '../../core/synchronization.service.js';
-import { DOCUMENT, DatePipe, DecimalPipe } from '@angular/common';
+import { DOCUMENT, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -65,10 +65,8 @@ import {
 import { dropRefusal } from '../../core/board-drop.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { newIdempotencyKey } from '../../core/idempotency-key.js';
-import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
 import { ProjectContext } from '../../core/project-context.js';
 import { ProjectMembers } from '../../core/project-members.js';
-import { elapsedText, stageAgeText } from '../../core/stage-age.js';
 import { WipState, countAgentWip, countInStatus, wipRatio, wipState } from '../../core/wip.js';
 import { ProjectsService } from '../../core/projects.service.js';
 import { Viewport } from '../../core/viewport.js';
@@ -81,6 +79,7 @@ import {
 } from '../../core/task-status-policy.js';
 import { TASK_PRIORITIES, TaskCard, TaskStatus, TasksService } from '../../core/tasks.service.js';
 import { TaskForm, TaskFormValue, toCreateTaskInput } from '../../shared/task-form/task-form.js';
+import { CardFacts } from './card-facts.js';
 
 /** Columns a card can be dropped on — see core/task-status-policy.ts isDraggableTransition. */
 const DROP_TARGET_STATUSES = KANBAN_STATUSES.filter(
@@ -110,7 +109,6 @@ export const COLUMN_CAP = 8;
     DependenciesView,
     LabelPipe,
     ShortTitlePipe,
-    DatePipe,
     DecimalPipe,
     FormsModule,
     RouterLink,
@@ -129,6 +127,7 @@ export const COLUMN_CAP = 8;
     ReviewQueue,
     AgentLanes,
     Timeline,
+    CardFacts,
   ],
   templateUrl: './kanban.html',
   styleUrl: './kanban.scss',
@@ -203,9 +202,6 @@ export class Kanban implements OnInit {
   readonly unassigned = UNASSIGNED;
   readonly kindLabel = actorKindLabel;
   readonly isBlocked = isBlocked;
-  readonly ledgerDiverges = ledgerDiverges;
-  readonly divergenceText = ledgerDivergenceText;
-  readonly stageAge = (card: TaskCard) => stageAgeText(card.status, card.statusChangedAt);
   readonly wipRatio = wipRatio;
 
   /** What the last move into a column said about its limit, so a move that fills it past the limit is never silent (Roadmap TASK-15). */
@@ -522,28 +518,6 @@ export class Kanban implements OnInit {
     ]
       .filter(Boolean)
       .join(' › ');
-  }
-
-  /** The date a card shows: due, else estimated; overdue once past and not finished. */
-  dateOf(card: TaskCard): { label: string; value: string; overdue: boolean } | null {
-    const value = card.dueDate ?? card.estimatedDate;
-    if (!value) {
-      return null;
-    }
-    const overdue =
-      card.dueDate !== null &&
-      card.status !== 'TERMINADA' &&
-      new Date(card.dueDate).getTime() < Date.now();
-    return {
-      label: overdue ? 'Vencida' : card.dueDate ? 'Vence' : 'Estimada',
-      value,
-      overdue,
-    };
-  }
-
-  /** How long a blocked card has been blocked ("hace 3 d"), or null when the task does not say since when (Roadmap TASK-31). */
-  blockedFor(card: TaskCard): string | null {
-    return card.blockedSince ? elapsedText(card.blockedSince) : null;
   }
 
   /**

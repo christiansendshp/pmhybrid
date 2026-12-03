@@ -158,7 +158,8 @@ Standalone Angular components, lazy-loaded per feature area under
 `kanban`, `phases-progress`, `task-detail`, `workload`, `team`, `documents-viewer`,
 `conflicts`, `audit-log`, `project-settings`. `/login` is the only route outside
 `src/app/layout/app-shell`; every signed-in route is a child of that shell,
-which owns the one primary navigation, the signed-in actor and sign-out, and
+which owns the one primary navigation, the signed-in actor and sign-out (the
+notifications button and its panel are its `notifications-menu` component), and
 runs `authGuard` on each child navigation. `dashboard`, `projects`, `workload`
 and `team` are top-level children (post-login landing is `/dashboard`);
 `project-dashboard` is the project header (sync, members, section tabs) for the

@@ -1,0 +1,61 @@
+<button
+  mat-button
+  type="button"
+  class="notifications__toggle"
+  [attr.aria-expanded]="panelOpen()"
+  (click)="togglePanel()"
+>
+  <svg class="notifications__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2Zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2Z"
+    />
+  </svg>
+  <span class="notifications__label">Notificaciones</span>
+  @if (unreadCount() > 0) {
+    <span class="notifications__badge">{{ unreadCount() }}</span>
+  }
+</button>
+
+@if (panelOpen()) {
+  <div class="notifications__panel" role="region" aria-label="Notificaciones">
+    @if (loadError()) {
+      <p class="notifications__empty" role="alert">{{ loadError() }}</p>
+    }
+    @if (unreadCount() > 0) {
+      <div class="notifications__actions">
+        <button mat-button type="button" [disabled]="markingAll()" (click)="markAllRead()">
+          Marcar todas como leídas
+        </button>
+      </div>
+    }
+    @if (notifications().length === 0) {
+      <p class="notifications__empty">Todavía no hay notificaciones.</p>
+    } @else {
+      <ul class="notifications__list">
+        @for (group of groups(); track group.key) {
+          <li
+            class="notifications__item"
+            [class.notifications__item--unread]="group.unreadCount > 0"
+          >
+            <p>
+              {{ group.message }}
+              @if (group.count > 1) {
+                <span class="meta-text">(×{{ group.count }})</span>
+              }
+            </p>
+            <div class="notifications__item-meta">
+              <span class="meta-text">{{ group.latestAt | date: 'd MMM y, HH:mm' }}</span>
+              @if (group.unreadCount > 0) {
+                <button mat-button type="button" (click)="markGroupRead(group)">
+                  Marcar como leída
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    <app-notification-preferences />
+  </div>
+}

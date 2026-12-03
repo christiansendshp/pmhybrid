@@ -142,8 +142,7 @@
 
 .card__id,
 .card__placement,
-.card__muted,
-.card__facts {
+.card__muted {
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
 }
@@ -195,33 +194,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.card__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card__alert {
-  color: var(--mat-sys-error);
-}
-
-// The last thing the ledger said about the task (Roadmap TASK-13): out of the way until the card is hovered
-// or something in it has focus. The title link names it as its description, so a screen reader has it either way.
-.card__ledger {
-  display: none;
-  margin: 0;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.card:hover .card__ledger,
-.card:focus-within .card__ledger {
-  display: block;
-}
-
 .wip-notice {
   margin: 0 0 var(--space-3);
   color: var(--mat-sys-on-surface-variant);
@@ -229,24 +201,6 @@
 
 .card__model {
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-// A note about how the work was recorded, not a problem with it: text on a quiet outline, so it
-// reads without colour and does not compete with the alerts (Roadmap TASK-12).
-.card__note {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-}
-
-// The reason a card is blocked, as text (a tooltip is unreachable on touch), kept to two lines.
-.card__alert-reason {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   color: var(--mat-sys-on-surface-variant);
 }
 

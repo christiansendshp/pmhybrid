@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 258
-- Latest verification: `agent-ledger-link e2e 11 (the 2 new ones fail without the fix; first version of one deadlocked under parallel files and was rewritten to change names straight in the database); VALIDAR green: unit api 1106 + web 894, e2e 791` (2026-12-03)
+- Verified capabilities: 259
+- Latest verification: `ng build prints no style budget warning with the budget unchanged; computed styles and boxes of header, board, hover, focus, notifications and grouped views at 1280 and 375 px show 0 differences; VALIDAR green (api 1106 and web 894 unit, 791 e2e); UI suite 95 passed, 2 fixme; a11y on spare ports 107 passed plus one that passes alone (GAP-69), runtime-config left to CI` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -273,3 +273,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-34 | A grouped board is exported lane by lane as drawn, column by column inside each; ungrouped unchanged | New grouped specs (task-export, kanban; the kanban one failed before the fix); VALIDAR green: unit api 1106 + web 894, e2e 785 | log:BUG-34 | 2026-12-03 |
 | BUG-35 | The first synchronization marks the phases that arrive finished and announces none; later ones announce as before | phase-completion e2e 16 (2 new failed before the fix; the sync test of TASK-41 now reads once first, the first read being silent by design); VALIDAR green: unit api 1106 + web 894, e2e 789 | log:BUG-35 | 2026-12-03 |
 | BUG-36 | A run that linked ledger entries relinks its project once committed, so a name changed meanwhile does not keep the old link | agent-ledger-link e2e 11 (the 2 new ones fail without the fix; first version of one deadlocked under parallel files and was rewritten to change names straight in the database); VALIDAR green: unit api 1106 + web 894, e2e 791 | log:BUG-36 | 2026-12-03 |
+| GAP-66 | The board and the shell build without style budget warnings: a card's facts and the header's notifications are components with their own styles | ng build prints no style budget warning with the budget unchanged; computed styles and boxes of header, board, hover, focus, notifications and grouped views at 1280 and 375 px show 0 differences; VALIDAR green (api 1106 and web 894 unit, 791 e2e); UI suite 95 passed, 2 fixme; a11y on spare ports 107 passed plus one that passes alone (GAP-69), runtime-config left to CI | log:GAP-66 | 2026-12-03 |
