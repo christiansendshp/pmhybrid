@@ -18,30 +18,22 @@ segments live in `docs/history/`.
 
 ## Previous segment
 
-- Archive: `docs/history/Agentslog-20261203-009.md`
-- SHA-256: `26e22553caff9b7980c4e9f44b0e48913baacdadeb8f7ae7917ff018b7f2efb5`
+- Archive: `docs/history/Agentslog-20261203-010.md`
+- SHA-256: `461542f1127c80b48667ae12f8ffbed574fb26c3f9770371fade24ade57c5ce8`
 
 ## Entries
 
 ## [2026-10-26T23:24:36Z] | claude-sonnet-5-5 | TASK-24 | PAUSE | Register the agents of SMARTHR with their aliases
-- Summary: carried forward from docs/history/Agentslog-20261203-009.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261203-009.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261203-010.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261203-010.md for detail
 
 ## [2026-10-26T23:32:46Z] | claude-sonnet-5-5 | FEATURE-10 | PAUSE | Agents identify themselves, and the app knows who they are
-- Summary: carried forward from docs/history/Agentslog-20261203-009.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261203-009.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261203-010.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261203-010.md for detail
 
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
-- Summary: carried forward from docs/history/Agentslog-20261203-009.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261203-009.md for detail
-
-## [2026-12-03T17:10:04Z] | claude-sonnet-5-5 | GAP-56 | IN_PROGRESS | Browser accessibility tests fail in CI
-- Summary: carried forward from docs/history/Agentslog-20261203-009.md at rotation
+- Summary: carried forward from docs/history/Agentslog-20261203-010.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261203-010.md for detail
 
 ## [2026-12-03T17:50:43Z] | claude-sonnet-5-5 | GAP-57 | IN_PROGRESS | A project page asks twice for its project and members
-- Summary: ask once for the project and its members when a project page opens
-- Verify: pending
-
-## [2026-12-03T18:02:15Z] | claude-sonnet-5-5 | GAP-56 | IN_PROGRESS | Browser accessibility tests fail in CI
-- Summary: CI run 47166511700 passed 106 and failed 2: the active board view was cut by a fraction of a pixel; fixing the row style
-- Verify: pending
+- Summary: carried forward from docs/history/Agentslog-20261203-010.md at rotation

@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 220
-- Latest verification: `VALIDAR green; CI 47155142730 passed e2e on Linux; a11y is GAP-56` (2026-12-03)
+- Verified capabilities: 221
+- Latest verification: `CI run 47170084791 on 274e5ed green; accessibility 110 passed, 0 failed, skipped or flaky, including the 2 runtime-config tests only CI can run; VALIDAR 222s` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -235,3 +235,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-54 | argon2 0.45.2: new hashes carry the PHC order m, t, p, and a hash stored by 0.45.1 still verifies, so no stored password is rewritten. | password hash spec 3 passed; VALIDAR green 275 s: unit api 1071 web 818, e2e 751 | log:GAP-54 | 2026-12-03 |
 | GAP-53 | CI gets past its production audit: NestJS 12.6.3, MCP SDK 1.32.2, zod 4.6.7, ws 8.23.1, Angular 21.2.27, cross-spawn and multer through the lockfile, with no ignore list and the same level. | audit clean; VALIDAR green 233 s; CI 47150781995 passed audit, lint, build, unit; its 2 e2e failures are GAP-55 | log:GAP-53 | 2026-12-03 |
 | GAP-55 | A drive path no host mount translates is refused by an API on a machine without drives, instead of being read as a folder under the working folder | VALIDAR green; CI 47155142730 passed e2e on Linux; a11y is GAP-56 | log:GAP-55 | 2026-12-03 |
+| GAP-56 | the browser accessibility suite passes on the database CI leaves: seeded demo board, long words wrap, 24px links, one row of board views on phones with the current one whole, RATE_LIMIT_PER_MINUTE (ADR-028) | CI run 47170084791 on 274e5ed green; accessibility 110 passed, 0 failed, skipped or flaky, including the 2 runtime-config tests only CI can run; VALIDAR 222s | log:GAP-56 | 2026-12-03 |
