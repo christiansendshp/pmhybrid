@@ -63,6 +63,12 @@ function sidewaysOverflow(page: Page): Promise<number> {
 test.describe('a title with no spaces, on a phone (Roadmap GAP-56)', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
+  // A page goes on asking after what a test looked for is on screen, and a request still being answered
+  // here when its test ends fails the test that follows (Roadmap GAP-69).
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+
   test('does not widen the dashboard', async ({ page }) => {
     await newsWithALongTitle(page);
     await page.goto('/dashboard');
