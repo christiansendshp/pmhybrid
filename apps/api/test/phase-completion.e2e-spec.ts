@@ -5,6 +5,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module.js';
 import { PhaseCompletionService } from './../src/modules/notifications/phase-completion.service.js';
+import { markFinishedPhasesAnnounced } from './../src/modules/notifications/phase-tallies.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
@@ -192,6 +193,28 @@ describe('Phase completed notifications (e2e, Roadmap TASK-41)', () => {
       deletedAt: new Date(),
     });
 
+    await phases.check(projectId);
+
+    expect(await announced(member.token, phase.id)).toHaveLength(1);
+  });
+
+  it('does not announce a phase marked as finished before anyone arrived (Roadmap GAP-64)', async () => {
+    const { projectId, phase, task } = await scenario();
+    await task('Done before', TaskStatus.TERMINADA);
+
+    await markFinishedPhasesAnnounced(prisma, projectId, new Date());
+    await phases.check(projectId);
+
+    expect(await announced(member.token, phase.id)).toEqual([]);
+  });
+
+  it('leaves an unfinished phase unmarked, so finishing it later is announced', async () => {
+    const { projectId, phase, task, finish } = await scenario();
+    await task('Done before', TaskStatus.TERMINADA);
+    const open = await task('Still open', TaskStatus.PENDIENTE);
+
+    await markFinishedPhasesAnnounced(prisma, projectId, new Date());
+    await finish(open.id);
     await phases.check(projectId);
 
     expect(await announced(member.token, phase.id)).toHaveLength(1);

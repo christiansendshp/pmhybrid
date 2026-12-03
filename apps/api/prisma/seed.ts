@@ -9,6 +9,7 @@ import {
   SYSTEM_ROLES,
   seedAccessCatalog,
 } from '../src/bootstrap/access-catalog.js';
+import { markFinishedPhasesAnnounced } from '../src/modules/notifications/phase-tallies.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './demo-credentials.js';
 import { assertSeedAllowed } from './seed-guard.js';
 
@@ -618,6 +619,10 @@ async function seedDemoProject(
       });
     }
   }
+
+  // The demo data arrives with its history behind it: a phase it brings finished is not news to announce
+  // on the first synchronization (Roadmap GAP-64).
+  await markFinishedPhasesAnnounced(prisma, project.id, new Date());
 
   writeFileSync(
     path.join(docsPath, 'Roadmap.md'),

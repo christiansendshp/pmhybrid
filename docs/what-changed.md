@@ -92,8 +92,9 @@ A phase is complete when it has work tasks and none is open; a phase with no tas
 is the marker: a complete phase with no marker is announced and gets it (claimed with a conditional update, so two
 checks at once announce once); a phase with the marker that has an open task again has it cleared, so finishing it
 again is announced again. The migration marks the phases that are complete when it runs, so deploying it does not
-announce work finished long ago. A failure in the check is logged and never changes what the write or the sync
-answers.
+announce work finished long ago, and the demo seed marks the ones its data brings finished for the same reason
+(`markFinishedPhasesAnnounced`, Roadmap GAP-64). A failure in the check is logged and never changes what the write
+or the sync answers.
 
 ## The periodic summary (`PERIOD_SUMMARY`)
 

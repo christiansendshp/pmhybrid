@@ -2,9 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { TASKS_WRITTEN_EVENT } from '../../common/events.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { COUNTS_TOWARDS_PROGRESS } from '../tasks/progress-rollup.service.js';
 import { NotificationsService } from './notifications.service.js';
-import { phaseVerdict, tallyPhases } from './phase-completion.util.js';
+import { phaseVerdict } from './phase-completion.util.js';
+import { readPhaseTallies } from './phase-tallies.js';
 
 interface ProjectEventPayload {
   projectId: string;
@@ -46,22 +46,7 @@ export class PhaseCompletionService {
     if (phases.length === 0) {
       return;
     }
-    const groups = await this.prisma.task.groupBy({
-      by: ['phaseId', 'status'],
-      where: {
-        projectId,
-        phaseId: { not: null },
-        ...COUNTS_TOWARDS_PROGRESS,
-      },
-      _count: { _all: true },
-    });
-    const tallies = tallyPhases(
-      groups.map((group) => ({
-        phaseId: group.phaseId,
-        status: group.status,
-        count: group._count._all,
-      })),
-    );
+    const tallies = await readPhaseTallies(this.prisma, projectId);
 
     for (const phase of phases) {
       const verdict = phaseVerdict(

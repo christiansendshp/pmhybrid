@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 247
-- Latest verification: `check, lint, build, unit 1094+872 and API e2e 769 green; UI block 7 13/13; full UI run 92 pass with the one other failure a known race (GAP-64)` (2026-12-03)
+- Verified capabilities: 248
+- Latest verification: `check, lint, build, unit 1094+872, API e2e 771 and full UI suite 95 pass, 2 skipped` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -262,3 +262,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-30 | Audit shows names and Spanish field names | pnpm test:e2e:ui green | log:BUG-30 | 2026-11-24 |
 | GAP-62 | Integrated the QA session's UI journey suite, its 8 fixes (BUG-20 to 22, 24, 25, 27, 28, 30), QA documents and the installed skill version (ADR-026, ADR-030) with GAP-51 to GAP-61; BUG-23, 26 and 29 stay open | VALIDAR green; pnpm test:e2e:ui 95 passed, 2 skipped | log:GAP-62 | 2026-12-03 |
 | BUG-29 | Moves without a ledger entry reach the row, and keeping the document side closes the edit window (ADR-031) | check, lint, build, unit 1094+872 and API e2e 769 green; UI block 7 13/13; full UI run 92 pass with the one other failure a known race (GAP-64) | log:BUG-29 | 2026-12-03 |
+| GAP-64 | The demo seed marks the phases it brings finished as announced | check, lint, build, unit 1094+872, API e2e 771 and full UI suite 95 pass, 2 skipped | log:GAP-64 | 2026-12-03 |
