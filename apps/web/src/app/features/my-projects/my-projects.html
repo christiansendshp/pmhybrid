@@ -152,12 +152,15 @@
 
   @if (projects().length > cap) {
     <p class="projects-more">
-      @if (showAll()) {
-        <button mat-button type="button" (click)="showAll.set(false)">Mostrar menos</button>
-      } @else {
-        <button mat-button type="button" (click)="showAll.set(true)">
+      <!-- One button for both: swapping two would take the keyboard focus with the one pressed. -->
+      <button mat-button type="button" (click)="showAll.set(!showAll())">
+        @if (showAll()) {
+          Mostrar menos
+        } @else {
           Mostrar {{ projects().length - cap }} más
-        </button>
+        }
+      </button>
+      @if (!showAll()) {
         <span class="meta-text">Se muestran {{ cap }} de {{ projects().length }} proyectos.</span>
       }
     </p>
