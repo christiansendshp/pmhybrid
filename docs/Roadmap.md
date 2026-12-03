@@ -67,6 +67,7 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
+| GAP-62 | Integrate the uncommitted QA work into develop | P1 | — | Asked by the owner on 2026-12-03. Acceptance: develop carries the QA session's UI suite, fixes, documents and skill update merged with GAP-51 to GAP-61; VALIDAR and the UI suite pass. | IN_PROGRESS | claude-sonnet-5-5@2026-12-03T19:44:24Z | — | — |
 
 ## Out of scope
 

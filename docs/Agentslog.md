@@ -34,3 +34,7 @@ segments live in `docs/history/`.
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
 - Summary: carried forward from docs/history/Agentslog-20261203-016.md at rotation
 - Pause: BLOQUEO - see docs/history/Agentslog-20261203-016.md for detail
+
+## [2026-12-03T19:44:24Z] | claude-sonnet-5-5 | GAP-62 | IN_PROGRESS | Integrate the uncommitted QA work into develop
+- Summary: Integrate backup/qa-uncommitted-20261203 (QA session work) into develop; skill update first, in its own commit
+- Verify: pending
