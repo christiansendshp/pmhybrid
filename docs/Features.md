@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 223
-- Latest verification: `routed web spec: 2 of each before, 1 after; VALIDAR green` (2026-12-03)
+- Verified capabilities: 224
+- Latest verification: `CI 47179379636: 110 passed, slowest 8.5s, my projects 25.3s to 2.8s` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -238,3 +238,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-56 | the browser accessibility suite passes on the database CI leaves: seeded demo board, long words wrap, 24px links, one row of board views on phones with the current one whole, RATE_LIMIT_PER_MINUTE (ADR-028) | CI run 47170084791 on 274e5ed green; accessibility 110 passed, 0 failed, skipped or flaky, including the 2 runtime-config tests only CI can run; VALIDAR 222s | log:GAP-56 | 2026-12-03 |
 | GAP-59 | the mark-all-read notification e2e uses a recipient it creates, not the demo actor that parallel files share | e2e 753 of 753; VALIDAR 208s | log:GAP-59 | 2026-12-03 |
 | GAP-57 | a project page asks once for the project and once for its members. Decided: a resolver replaces the member guard (its spec replaced by project.resolver.spec) and ProjectMembers keeps one copy per page; not a root cache, which a rename would leave stale | routed web spec: 2 of each before, 1 after; VALIDAR green | log:GAP-57 | 2026-12-03 |
+| GAP-58 | My Projects draws the 50 newest and offers the rest (ADR-029): scanning every row was the cost, not the API or the drawing; no browser test passes half its limit | CI 47179379636: 110 passed, slowest 8.5s, my projects 25.3s to 2.8s | log:GAP-58 | 2026-12-03 |
