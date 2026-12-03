@@ -33,3 +33,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-025](ADR-025-blocked-rows-are-pause-with-bloqueo.md)                        | 2026-11-05 | CONFIRMED | A blocked task is a PAUSE row with category BLOQUEO; vanished PM Hub tasks stay open    |
 | [ADR-027](ADR-027-the-e2e-files-of-a-worker-share-its-modules.md)                | 2026-12-03 | CONFIRMED | The e2e files of a worker share its modules                                             |
 | [ADR-028](ADR-028-the-browser-suite-raises-the-request-budget-of-its-own-api.md) | 2026-12-03 | CONFIRMED | The browser suite raises the request budget of its own API                              |
+| [ADR-029](ADR-029-my-projects-shows-the-first-fifty-projects.md)                 | 2026-12-03 | CONFIRMED | My Projects shows the first fifty projects                                              |

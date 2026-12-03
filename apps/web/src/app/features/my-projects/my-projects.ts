@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,6 +25,9 @@ const STATUS_LABELS: Record<string, string> = {
   PAUSED: 'Pausado',
   ARCHIVED: 'Archivado',
 };
+
+/** How many projects the list shows before it is asked for the rest (Roadmap GAP-58, ADR-029). */
+export const PROJECTS_CAP = 50;
 
 /** Brief §19 "MY PROJECTS": every project the user belongs to, its summary, and a quick way in. */
 @Component({
@@ -54,6 +57,12 @@ export class MyProjects implements OnInit {
   readonly creating = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly showCreateForm = signal(false);
+  readonly cap = PROJECTS_CAP;
+  /** Every project is on the page, not only the first PROJECTS_CAP. */
+  readonly showAll = signal(false);
+  readonly shownProjects = computed(() =>
+    this.showAll() ? this.projects() : this.projects().slice(0, PROJECTS_CAP),
+  );
 
   readonly rollupStrategies = PROGRESS_ROLLUP_STRATEGIES;
   readonly rollupStrategyLabels = PROGRESS_ROLLUP_STRATEGY_LABELS;

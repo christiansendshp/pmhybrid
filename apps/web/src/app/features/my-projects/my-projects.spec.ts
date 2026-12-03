@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectWithSummary, ProjectsService } from '../../core/projects.service.js';
-import { MyProjects } from './my-projects.js';
+import { MyProjects, PROJECTS_CAP } from './my-projects.js';
 
 function project(overrides: Partial<ProjectWithSummary> = {}): ProjectWithSummary {
   return {
@@ -64,7 +64,7 @@ describe('MyProjects (brief §19)', () => {
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    return { root, text: () => (root.textContent ?? '').replace(/\s+/g, ' ') };
+    return { fixture, root, text: () => (root.textContent ?? '').replace(/\s+/g, ' ') };
   }
 
   it('shows each project with its status, progress, active and overdue tasks, agents, conflicts and last sync', async () => {
@@ -107,6 +107,61 @@ describe('MyProjects (brief §19)', () => {
     expect(text()).toContain('Pausado');
     expect(text()).toContain('Sin tareas');
     expect(text()).toContain('Nunca');
+  });
+
+  describe('with more projects than the list shows at first (Roadmap GAP-58)', () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        project({ id: `p${index}`, name: `Proyecto ${index}` }),
+      );
+    const rows = (root: HTMLElement) => root.querySelectorAll('.projects tbody tr').length;
+    const more = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('.projects-more button');
+
+    async function renderWith(count: number) {
+      listMine.mockResolvedValue(many(count));
+      return render();
+    }
+
+    it('shows the first ones only', async () => {
+      const { root } = await renderWith(PROJECTS_CAP + 3);
+
+      expect(rows(root)).toBe(PROJECTS_CAP);
+    });
+
+    it('says how many there are and offers the rest', async () => {
+      const { text } = await renderWith(PROJECTS_CAP + 3);
+
+      expect(text()).toContain(
+        `Mostrar 3 más Se muestran ${PROJECTS_CAP} de ${PROJECTS_CAP + 3} proyectos.`,
+      );
+    });
+
+    it('shows every project once asked', async () => {
+      const { root, fixture } = await renderWith(PROJECTS_CAP + 3);
+
+      more(root)!.click();
+      fixture.detectChanges();
+
+      expect(rows(root)).toBe(PROJECTS_CAP + 3);
+    });
+
+    it('goes back to the first ones when asked', async () => {
+      const { root, fixture } = await renderWith(PROJECTS_CAP + 3);
+
+      more(root)!.click();
+      fixture.detectChanges();
+      more(root)!.click();
+      fixture.detectChanges();
+
+      expect(rows(root)).toBe(PROJECTS_CAP);
+    });
+
+    it('offers nothing when they all fit', async () => {
+      const { root } = await renderWith(PROJECTS_CAP);
+
+      expect(more(root)).toBeNull();
+    });
   });
 
   it('explains the empty state', async () => {

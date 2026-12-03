@@ -34,3 +34,7 @@ segments live in `docs/history/`.
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
 - Summary: carried forward from docs/history/Agentslog-20261203-013.md at rotation
 - Pause: BLOQUEO - see docs/history/Agentslog-20261203-013.md for detail
+
+## [2026-12-03T18:43:02Z] | claude-sonnet-5-5 | GAP-58 | IN_PROGRESS | Browser tests of a filled database run near their limit
+- Summary: measure why checking My Projects on a filled database takes 16 s, then remove the cause
+- Verify: pending

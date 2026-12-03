@@ -89,7 +89,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (project of projects(); track project.id) {
+        @for (project of shownProjects(); track project.id) {
           <tr>
             <td>
               <a class="projects__name" [routerLink]="['/projects', project.id]">{{
@@ -149,4 +149,17 @@
       </tbody>
     </table>
   </div>
+
+  @if (projects().length > cap) {
+    <p class="projects-more">
+      @if (showAll()) {
+        <button mat-button type="button" (click)="showAll.set(false)">Mostrar menos</button>
+      } @else {
+        <button mat-button type="button" (click)="showAll.set(true)">
+          Mostrar {{ projects().length - cap }} más
+        </button>
+        <span class="meta-text">Se muestran {{ cap }} de {{ projects().length }} proyectos.</span>
+      }
+    </p>
+  }
 }

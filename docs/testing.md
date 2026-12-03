@@ -195,6 +195,9 @@ else again. So a spec counts only on this:
   page, not by cleaning the data.
 - **A check that depends on the width of text forces the fraction it fears** (`a11y/mobile-layout.a11y.spec.ts`):
   fonts differ between machines, and the runner of CI cut a fraction of a pixel off a link that showed whole here.
+- **A page that draws every row costs the scan in proportion**: My Projects at 616 projects took 16 s of axe
+  against 1.4 s at 50, so it draws 50 and offers the rest (ADR-029, Roadmap GAP-58). The 15 s wait of the
+  expectations stays: it is the margin the web specs already take on a loaded machine (GAP-48).
 - **The API it starts takes more requests a minute** (`RATE_LIMIT_PER_MINUTE` in `playwright.config.a11y.mts`,
   ADR-028): at the default of 100 for each route, a fast run is answered 429 and project pages fall back to the list
   of projects. Locally the suite reuses an API already running on port 3000, which keeps its own limit and its own
