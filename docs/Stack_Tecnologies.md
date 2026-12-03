@@ -12,9 +12,9 @@ investigation). This is a different axis from the workflow `Status` in
 
 - Runtime: `Node.js + TypeScript (NestJS API), Angular (web), PostgreSQL 17`
 - Architecture: `pnpm monorepo — apps/api (NestJS, modular), apps/web (Angular, standalone/lazy), packages/shared-types`
-- Data: `PostgreSQL via Prisma ORM; documents (Roadmap.md/Agentslog.md/etc.) are an external synced source, not the primary store`
+- Data: `PostgreSQL via Prisma; managed-project documents are a synced source, not the primary store`
 - Test command: `pnpm -r test`
-- Delivery: `Local dev via docker-compose (Postgres) + pnpm dev; GitHub Actions CI (.github/workflows/ci.yml) runs lint/build/unit/e2e on every push and PR against a Postgres service container (Roadmap GAP-17)`
+- Delivery: `docker-compose Postgres + pnpm dev; CI (.github/workflows/ci.yml) on every push and PR`
 
 <!-- context:end -->
 
@@ -27,7 +27,7 @@ investigation). This is a different axis from the workflow `Status` in
 | Frontend | Angular (latest stable), TypeScript, Signals, standalone components, Angular Material/CDK | CONFIRMED | brief §21 |
 | Backend | Node.js + TypeScript, NestJS | CONFIRMED | brief §22 |
 | Data | PostgreSQL (latest stable compatible), Prisma ORM | CONFIRMED | brief §23 |
-| Dependency floors | Raised for production advisories: NestJS common, core, platform-express and testing 12.6.3, `@modelcontextprotocol/sdk` 1.32.2, `zod` 4.6.7, `ws` 8.23.1, Angular 21.2.27, `cross-spawn` 7.1.2 and `multer` 2.5.0 (transitive). CI fails on a high or critical advisory in what ships (`pnpm audit --prod --audit-level=high`, Roadmap GAP-53) | CONFIRMED | `pnpm-lock.yaml` |
+| Dependency floors | Raised for production advisories: NestJS common, core, platform-express and testing 12.6.3, `@modelcontextprotocol/sdk` 1.32.2, `zod` 4.6.7, `ws` 8.23.1, Angular 21.2.27, `cross-spawn` 7.1.2 and `multer` 2.5.0 (transitive). CI fails on a high or critical advisory in what ships (`pnpm audit --prod --audit-level=high`, Roadmap GAP-53). `argon2` 0.45.2: 0.45.1 wrote hash parameters out of the PHC order; hashes stored then still verify, so none is rewritten (Roadmap GAP-54) | CONFIRMED | `pnpm-lock.yaml` |
 | Infrastructure | Docker images for the API (node) and the web (nginx), `docker-compose.prod.yml`; `docker-compose.yml` is the dev database only; `deploy/backup/` holds a `pg_dump -Fc` backup script (run inside the container, no password) and a restore check on a scratch database, tested by `pnpm test:backup` (Roadmap TASK-52) | CONFIRMED | this project |
 
 ### Modules, schemas, ports & persistence

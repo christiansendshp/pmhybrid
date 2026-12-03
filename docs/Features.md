@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 217
-- Latest verification: `VALIDAR green 3 times in a row: 203, 206, 212 s (unit api 1068 web 818, e2e 751); e2e 751 also passed shuffled x3, with 4 workers and with coverage` (2026-12-03)
+- Verified capabilities: 218
+- Latest verification: `password hash spec 3 passed; VALIDAR green 275 s: unit api 1071 web 818, e2e 751` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -232,3 +232,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | TASK-53 | Filter the Kanban by status (address, board, list and task-table API; the review queue ignores it and says so) and export to CSV from board and list: only what the filters keep, every page; semicolons, CRLF and UTF-8 BOM for Spanish Excel; no cell runs as a formula | check, lint, build, unit (api 1065, web 818), e2e 751 green; board, list, review and 375px checked in the browser on a throwaway DB | log:TASK-53 | 2026-12-03 |
 | GAP-51 | PM Hub reads a ledger archive that differs from its pointer SHA-256 only in line endings (it also tries the text all LF and all CRLF) and still refuses changed text; .gitattributes keeps this repo's ledger and archives in LF. Both, because the reader fix covers other repositories and the attribute covers other readers of the hash. | ingestion spec 13 passed (3 new); VALIDAR green: check, lint, build, unit api 1068 web 818, e2e 751, 308 s | log:GAP-51 | 2026-12-03 |
 | GAP-52 | The API e2e files of a worker share its modules (isolate false, ADR-027) and the shared Prisma setup patches once per worker: the e2e step takes 117-124 s instead of 168-212 s with the same tests. It was CPU bound, importing the app again in each of 87 files, so outside load pushed VALIDAR over 5 minutes. | VALIDAR green 3 times in a row: 203, 206, 212 s (unit api 1068 web 818, e2e 751); e2e 751 also passed shuffled x3, with 4 workers and with coverage | log:GAP-52 | 2026-12-03 |
+| GAP-54 | argon2 0.45.2: new hashes carry the PHC order m, t, p, and a hash stored by 0.45.1 still verifies, so no stored password is rewritten. | password hash spec 3 passed; VALIDAR green 275 s: unit api 1071 web 818, e2e 751 | log:GAP-54 | 2026-12-03 |
