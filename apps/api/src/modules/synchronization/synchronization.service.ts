@@ -53,6 +53,7 @@ import {
 import { needsNormalization } from '../title-normalization/word-count.util.js';
 import { isStructuralEntry } from '../roadmap/roadmap-hierarchy.util.js';
 import { AgentLedgerLinkService } from '../agents/agent-ledger-link.service.js';
+import { markFinishedPhasesAnnounced } from '../notifications/phase-tallies.js';
 import { AgentslogIngestionService } from './agentslog-ingestion.service.js';
 import {
   HierarchySyncService,
@@ -284,6 +285,13 @@ export class SynchronizationService {
       orderBy: { startedAt: 'desc' },
       select: { summary: true },
     });
+    // The first read of the project's documents: no run got that far, and no task came from the
+    // Roadmap yet (old runs are pruned, those tasks are not). Asked before this run creates any.
+    const firstReading =
+      previousRun === null &&
+      (await tx.task.count({
+        where: { projectId, sourceOrigin: 'ROADMAP' },
+      })) === 0;
     const syncRun = await tx.syncRun.create({
       data: { projectId, trigger, status: 'RUNNING' },
     });
@@ -386,6 +394,11 @@ export class SynchronizationService {
       latestEntryByTask(entries),
       syncRun.startedAt,
     );
+    // Phases that arrive finished were not finished by anyone now: marked, so the check that follows
+    // this run says nothing about them (Roadmap BUG-35).
+    if (firstReading) {
+      await markFinishedPhasesAnnounced(tx, projectId, new Date());
+    }
 
     const previousErrors = (
       previousRun?.summary as { entryErrors?: SyncEntryError[] } | null

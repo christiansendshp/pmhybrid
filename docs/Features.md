@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 256
-- Latest verification: `New grouped specs (task-export, kanban; the kanban one failed before the fix); VALIDAR green: unit api 1106 + web 894, e2e 785` (2026-12-03)
+- Verified capabilities: 257
+- Latest verification: `phase-completion e2e 16 (2 new failed before the fix; the sync test of TASK-41 now reads once first, the first read being silent by design); VALIDAR green: unit api 1106 + web 894, e2e 789` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -271,3 +271,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-32 | The My Projects subtitle says whose projects are listed and in what order, without promising all of them while some are folded away | check, lint, typecheck, build, unit 1106+892 and API e2e 785 green; the new test failed with the old subtitle | log:BUG-32 | 2026-12-03 |
 | BUG-33 | Showing the rest of My Projects moves the keyboard to the first project that appeared; folding them leaves it on the button. The GAP-60 test that held focus on the button while expanding was replaced as obsolete | check, lint, typecheck, build, unit 1106+892 and API e2e 785 green; the new test failed before the change | log:BUG-33 | 2026-12-03 |
 | BUG-34 | A grouped board is exported lane by lane as drawn, column by column inside each; ungrouped unchanged | New grouped specs (task-export, kanban; the kanban one failed before the fix); VALIDAR green: unit api 1106 + web 894, e2e 785 | log:BUG-34 | 2026-12-03 |
+| BUG-35 | The first synchronization marks the phases that arrive finished and announces none; later ones announce as before | phase-completion e2e 16 (2 new failed before the fix; the sync test of TASK-41 now reads once first, the first read being silent by design); VALIDAR green: unit api 1106 + web 894, e2e 789 | log:BUG-35 | 2026-12-03 |

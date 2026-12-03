@@ -1,3 +1,5 @@
+import { rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma, TaskSourceOrigin, TaskStatus } from '@prisma/client';
@@ -267,15 +269,122 @@ describe('Phase completed notifications (e2e, Roadmap TASK-41)', () => {
     expect(await announced(member.token, phase.id)).toHaveLength(1);
   });
 
-  it('is announced after a synchronization when the tasks were finished some other way', async () => {
-    const { projectId, phase, task } = await scenario();
-    await task('Done', TaskStatus.TERMINADA);
-
-    await request(server())
+  const sync = (projectId: string) =>
+    request(server())
       .post(`/projects/${projectId}/sync`)
       .set('Authorization', auth(ownerToken))
       .expect(201);
 
+  it('is announced after a synchronization when the tasks were finished some other way', async () => {
+    const { projectId, phase, task, finish } = await scenario();
+    const open = await task('Open at the first read', TaskStatus.QA);
+    await sync(projectId);
+
+    await finish(open.id);
+    await sync(projectId);
+
     expect(await announced(member.token, phase.id)).toHaveLength(1);
+  });
+
+  describe('for a phase that is in the documents (Roadmap BUG-35)', () => {
+    const roadmap = (status: 'TODO' | 'DONE') => `# Roadmap
+
+## Plan
+
+### F01 — Import and export
+
+| ID | Outcome | Acceptance check | Status | Owner | Depends on | Pause reason |
+|---|---|---|---|---|---|---|
+| F01-E01-T01 | Ship the importer | it reads a CSV | ${status} | — | — | — |
+`;
+
+    /** A project whose Roadmap has one phase of one task, with the member of the suite in it. */
+    async function documented(status: 'TODO' | 'DONE') {
+      const docsPath = createScratchDocsPath();
+      const file = path.join(docsPath, 'Roadmap.md');
+      writeFileSync(file, roadmap(status), 'utf-8');
+      const created = await request(server())
+        .post('/projects')
+        .set('Authorization', auth(ownerToken))
+        .send({ name: unique('Documented phase E2E'), docsPath })
+        .expect(201);
+      const projectId = created.body.id as string;
+      await request(server())
+        .post(`/projects/${projectId}/members`)
+        .set('Authorization', auth(ownerToken))
+        .send({ actorId: member.id })
+        .expect(201);
+      const write = (next: 'TODO' | 'DONE') =>
+        writeFileSync(file, roadmap(next), 'utf-8');
+      const phase = () =>
+        prisma.phase.findFirstOrThrow({ where: { projectId } });
+      return { projectId, file, write, phase };
+    }
+
+    /** What the member was told about the project's phase, and whether it counts as announced. */
+    async function told(phase: {
+      id: string;
+      completionNotifiedAt: Date | null;
+    }) {
+      return {
+        announcements: (await announced(member.token, phase.id)).length,
+        marked: phase.completionNotifiedAt !== null,
+      };
+    }
+
+    it('says nothing when the first read finds it finished, and marks it', async () => {
+      const { projectId, phase } = await documented('DONE');
+
+      await sync(projectId);
+
+      expect(await told(await phase())).toEqual({
+        announcements: 0,
+        marked: true,
+      });
+    });
+
+    it('announces it when a later synchronization finds it finished', async () => {
+      const { projectId, write, phase } = await documented('TODO');
+      await sync(projectId);
+
+      write('DONE');
+      await sync(projectId);
+
+      expect(await told(await phase())).toEqual({
+        announcements: 1,
+        marked: true,
+      });
+    });
+
+    it('takes the first run that reads them as the first read, after one that failed', async () => {
+      const { projectId, file, write, phase } = await documented('DONE');
+      rmSync(file);
+      await request(server())
+        .post(`/projects/${projectId}/sync`)
+        .set('Authorization', auth(ownerToken))
+        .expect(422);
+
+      write('DONE');
+      await sync(projectId);
+
+      expect(await told(await phase())).toEqual({
+        announcements: 0,
+        marked: true,
+      });
+    });
+
+    it('still announces it when the history of the earlier runs is gone', async () => {
+      const { projectId, write, phase } = await documented('TODO');
+      await sync(projectId);
+      await prisma.syncRun.deleteMany({ where: { projectId } });
+
+      write('DONE');
+      await sync(projectId);
+
+      expect(await told(await phase())).toEqual({
+        announcements: 1,
+        marked: true,
+      });
+    });
   });
 });
