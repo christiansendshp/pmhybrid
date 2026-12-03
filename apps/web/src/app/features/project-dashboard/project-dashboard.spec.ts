@@ -183,6 +183,15 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     expect(text).toContain('Carla Díaz');
   });
 
+  it("names each member's role picker for that member, not by its placeholder (Roadmap BUG-21)", async () => {
+    const { fixture } = await render();
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      '.members__add-role mat-select',
+    );
+
+    expect(picker?.getAttribute('aria-label')).toBe('Rol para asignar a Ana García');
+  });
+
   it('hides the Assign control without project.roles.manage', async () => {
     permissions = [];
     const { fixture, component } = await render();
@@ -226,7 +235,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     component.setSelectedRoleFor('a1', 'r-qa');
     await component.assignRole('a1');
 
-    expect(component.roleErrorMessage()).toBe('No such role');
+    expect(component.roleErrorMessage()).toBe('Ese rol no existe.');
   });
 
   it('adds a member and assigns the chosen role in one action', async () => {
@@ -264,7 +273,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     await component.addMember();
 
     expect(projectsService.addMember).toHaveBeenCalledWith('p1', 'a2');
-    expect(component.roleErrorMessage()).toBe('No such role');
+    expect(component.roleErrorMessage()).toBe('Ese rol no existe.');
   });
 
   it('names the Roadmap entries a sync could not read, instead of hiding them (Roadmap BUG-05)', async () => {

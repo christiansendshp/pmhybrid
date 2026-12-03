@@ -118,6 +118,11 @@
   cursor: grab;
 }
 
+// A role that cannot move tasks reads the board; its cards do not offer to be picked up (Roadmap BUG-25).
+.card.cdk-drag-disabled {
+  cursor: default;
+}
+
 .card--blocked {
   box-shadow: inset 3px 0 0 var(--mat-sys-error);
 }

@@ -285,7 +285,7 @@ describe('SettingsPage (Roadmap GAP-39b — LLM configuration)', () => {
     await component.save();
     await settle();
 
-    expect(text()).toContain('An API key is required to enable the LLM');
+    expect(text()).toContain('Para activar el LLM hace falta una clave de API.');
     expect(component.form.controls.apiKey.value).toBe(KEY);
   });
 

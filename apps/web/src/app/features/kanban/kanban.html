@@ -337,7 +337,7 @@
         }
         <div class="lane__columns">
           @for (status of statuses; track status) {
-            <div class="column">
+            <div class="column" [attr.data-drop-status]="status">
               <h4 class="column__title">
                 <span>{{ statusLabel(status) }}</span>
                 @if (columnWip(status); as wip) {
@@ -366,6 +366,7 @@
                     class="card"
                     cdkDrag
                     [cdkDragData]="card"
+                    [cdkDragDisabled]="!canDrag()"
                     [class.card--blocked]="isBlocked(card)"
                   >
                     <div class="card__top">

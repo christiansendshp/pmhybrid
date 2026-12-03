@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { actorKindLabel } from '../../core/actor-kind.js';
 import { Actor, ActorsService } from '../../core/actors.service.js';
+import { translateApiMessage } from '../../core/api-messages.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { ProjectContext } from '../../core/project-context.js';
 import { ProjectMembers } from '../../core/project-members.js';
@@ -72,7 +73,10 @@ export class ProjectDashboard implements OnInit {
   /** The last run failed: why, from the run itself, so it is visible without pressing anything (Roadmap UX-01). */
   readonly lastSyncFailure = computed(() => {
     const run = this.lastSyncRun();
-    return run?.status === 'FAILED' ? (run.summary?.error ?? 'Error desconocido') : null;
+    if (run?.status !== 'FAILED') {
+      return null;
+    }
+    return run.summary?.error ? translateApiMessage(run.summary.error) : 'Error desconocido';
   });
   readonly lastSyncNeedsAttention = computed(() => {
     const run = this.lastSyncRun();
@@ -123,6 +127,7 @@ export class ProjectDashboard implements OnInit {
 
     this.context.project.set(project);
     this.context.permissions.set(permissions);
+    this.context.actorNames.set(new Map([...users, ...agents].map((a) => [a.id, a.displayName])));
     this.canManageMembers.set(permissions.includes('project.members.manage'));
     this.canManageRoles.set(permissions.includes('project.roles.manage'));
     this.projectRoles.set(roles.filter((r) => r.scope === 'PROJECT'));
@@ -196,6 +201,8 @@ export class ProjectDashboard implements OnInit {
     this.syncErrorMessage.set(null);
     try {
       this.lastSyncRun.set(await this.synchronizationService.triggerSync(this.projectId));
+      // The section in view (the board) reads its tasks again: the run may have changed them (Roadmap BUG-27).
+      this.context.synced.update((count) => count + 1);
     } catch (error) {
       this.syncErrorMessage.set(describeHttpError(error, 'No se pudo sincronizar.'));
     } finally {

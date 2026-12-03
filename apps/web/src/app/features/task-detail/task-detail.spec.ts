@@ -126,7 +126,18 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
     remove = vi.fn().mockResolvedValue({});
     removeDependency = vi.fn().mockResolvedValue({});
     normalizeTitle = vi.fn().mockResolvedValue({ queued: true, processing: true });
-    myPermissions = vi.fn().mockResolvedValue(['task.delete', 'task.write']);
+    myPermissions = vi
+      .fn()
+      .mockResolvedValue([
+        'task.delete',
+        'task.write',
+        'task.assign',
+        'task.status.transition',
+        'task.qa.approve',
+        'task.qa.reject',
+        'task.reopen',
+        'task.reassign.locked',
+      ]);
     listAudit = vi.fn();
     listForProject = vi.fn().mockResolvedValue([]);
     reviewers = vi.fn().mockResolvedValue([]);
@@ -678,6 +689,58 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
     expect(component.actionError()).toBe('No se pudo cambiar el estado.');
   });
 
+  describe('the moves and the assignment the role can make (Roadmap BUG-25)', () => {
+    const buttons = (harness: { routeNativeElement: HTMLElement | null }) =>
+      Array.from(harness.routeNativeElement!.querySelectorAll('button')).map((b) =>
+        (b.textContent ?? '').trim(),
+      );
+
+    it('offers a VIEWER no move and no assignment, and says so', async () => {
+      myPermissions.mockResolvedValue([]);
+      getById.mockResolvedValue(taskDetail({ status: 'QA' } as Partial<TaskDetailModel>));
+      listAudit.mockResolvedValue([]);
+      const { harness, text } = await render();
+
+      expect(buttons(harness)).not.toContain('TERMINADA');
+      expect(buttons(harness)).not.toContain('EN DESARROLLO');
+      expect(
+        harness.routeNativeElement!.querySelector('mat-select[aria-label="Asignar a"]'),
+      ).toBeNull();
+      expect(text()).toContain('Tu rol en este proyecto no puede cambiar el estado de esta tarea.');
+    });
+
+    it('offers a DEVELOPER no approval nor return of a task in QA', async () => {
+      myPermissions.mockResolvedValue(['task.write', 'task.assign', 'task.status.transition']);
+      getById.mockResolvedValue(taskDetail({ status: 'QA' } as Partial<TaskDetailModel>));
+      listAudit.mockResolvedValue([]);
+      const { harness } = await render();
+
+      expect(buttons(harness)).not.toContain('TERMINADA');
+      expect(buttons(harness)).not.toContain('EN DESARROLLO');
+      expect(
+        harness.routeNativeElement!.querySelector('mat-select[aria-label="Asignar a"]'),
+      ).not.toBeNull();
+    });
+
+    it('offers the reassignment of a task in development only with task.reassign.locked', async () => {
+      myPermissions.mockResolvedValue(['task.write', 'task.assign', 'task.status.transition']);
+      getById.mockResolvedValue(
+        taskDetail({
+          status: 'EN_DESARROLLO',
+          assignee: { id: 'a1', displayName: 'Codex', kind: 'AI_AGENT' },
+        } as Partial<TaskDetailModel>),
+      );
+      listAudit.mockResolvedValue([]);
+      const { harness, component } = await render();
+
+      expect(component.canChangeAssignee()).toBe(false);
+      expect(
+        harness.routeNativeElement!.querySelector('mat-select[aria-label="Asignar a"]'),
+      ).toBeNull();
+      expect(buttons(harness)).toContain('QA');
+    });
+  });
+
   it('says the assignee is fixed while the task is in development (Roadmap UX-01)', async () => {
     getById.mockResolvedValue(
       taskDetail({
@@ -852,7 +915,7 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
 
       await component.removeDependency('d1');
 
-      expect(component.actionError()).toBe('Dependency not found');
+      expect(component.actionError()).toBe('La dependencia no existe.');
     });
 
     it('does not offer the picker a task this one already depends on', async () => {

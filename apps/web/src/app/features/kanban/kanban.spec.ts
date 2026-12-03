@@ -1,4 +1,4 @@
-import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -163,9 +163,19 @@ describe('Kanban (brief §15)', () => {
     });
   });
 
+  /** What an OWNER holds of the keys the board uses: every move, and writing tasks. */
+  const MOVER = [
+    'task.write',
+    'task.assign',
+    'task.status.transition',
+    'task.qa.approve',
+    'task.qa.reject',
+    'task.reopen',
+  ];
+
   async function render(
     cards: TaskCard[],
-    permissions: string[] = ['task.write'],
+    permissions: string[] = MOVER,
     url = '/projects/p1/kanban',
   ) {
     TestBed.inject(ProjectContext).permissions.set(permissions);
@@ -418,6 +428,132 @@ describe('Kanban (brief §15)', () => {
     await component.onDrop(drop({}, {}), 'EN_DESARROLLO');
     expect(transition).toHaveBeenCalledWith('p1', 't1', 'EN_DESARROLLO');
     expect(listForProject).toHaveBeenCalledTimes(2);
+  });
+
+  describe('a card that cannot go where it was let go (Roadmap BUG-24, BUG-25)', () => {
+    const pending = () =>
+      card({
+        id: 'p-4',
+        externalId: 'MA-4',
+        status: 'PENDIENTE',
+        assignee: null,
+        assigneeActorId: null,
+      });
+    /** A drop CDK hands back to the card's own column, the pointer being over the column at `aimed`. */
+    const letGoOver = (item: TaskCard, aimed: string | null) => {
+      const column = document.createElement('div');
+      if (aimed) {
+        column.setAttribute('data-drop-status', aimed);
+      }
+      document.elementFromPoint = vi.fn().mockReturnValue(aimed ? column : null);
+      const own = { id: `lane-all-${item.status}` };
+      return {
+        item: { data: item },
+        previousContainer: own,
+        container: own,
+        isPointerOverContainer: false,
+        dropPoint: { x: 10, y: 10 },
+      } as unknown as CdkDragDrop<TaskCard[]>;
+    };
+
+    it('says a PENDIENTE card needs an assignee first, and sends nothing', async () => {
+      const item = pending();
+      const { component, harness, text } = await render([item]);
+
+      await component.onDrop(letGoOver(item, 'EN_DESARROLLO'), 'PENDIENTE');
+      harness.detectChanges();
+
+      expect(transition).not.toHaveBeenCalled();
+      expect(text()).toContain(
+        'MA-4 está en PENDIENTE y no puede pasar a EN DESARROLLO: primero hay que asignarla, desde su detalle.',
+      );
+    });
+
+    it('does not move a card into a column it only crossed on the way to one it cannot go to', async () => {
+      const inDevelopment = card({ id: 'd-1', externalId: 'MA-2', status: 'EN_DESARROLLO' });
+      const { component } = await render([inDevelopment]);
+      const event = {
+        ...letGoOver(inDevelopment, 'TERMINADA'),
+        container: { id: 'lane-all-QA' },
+      } as unknown as CdkDragDrop<TaskCard[]>;
+
+      await component.onDrop(event, 'QA');
+
+      expect(transition).not.toHaveBeenCalled();
+      expect(component.boardError()).toBe(
+        'MA-2 no puede pasar de EN DESARROLLO a TERMINADA: desde EN DESARROLLO solo puede ir a QA.',
+      );
+    });
+
+    it('moves the card to a legal column it was let go over, though CDK handed the drop elsewhere', async () => {
+      const assigned = card({
+        id: 'a-1',
+        status: 'ASIGNADA',
+        dependencyCounts: { total: 0, open: 0 },
+      });
+      const { component } = await render([assigned]);
+
+      await component.onDrop(letGoOver(assigned, 'EN_DESARROLLO'), 'ASIGNADA');
+
+      expect(transition).toHaveBeenCalledWith('p1', 'a-1', 'EN_DESARROLLO');
+    });
+
+    it('says nothing when the card is let go outside every column', async () => {
+      const item = pending();
+      const { component } = await render([item]);
+
+      await component.onDrop(letGoOver(item, null), 'PENDIENTE');
+
+      expect(component.boardError()).toBeNull();
+      expect(transition).not.toHaveBeenCalled();
+    });
+
+    it('refuses a move the role lacks the key for before sending it, naming the key', async () => {
+      const done = card({ id: 'f-1', externalId: 'WR-1', status: 'TERMINADA' });
+      const developer = ['task.write', 'task.assign', 'task.status.transition'];
+      const { component } = await render([done], developer);
+      const fakeDrag = { data: done } as CdkDrag<TaskCard>;
+
+      expect(component.canEnter.EN_DESARROLLO(fakeDrag)).toBe(false);
+      await component.onDrop(letGoOver(done, 'EN_DESARROLLO'), 'TERMINADA');
+
+      expect(transition).not.toHaveBeenCalled();
+      expect(component.boardError()).toBe(
+        'Tu rol no permite reabrir una tarea terminada (falta el permiso task.reopen).',
+      );
+    });
+
+    it('lets a VIEWER read the board without picking up a card', async () => {
+      const { component, harness } = await render([card()], []);
+
+      expect(component.canDrag()).toBe(false);
+      expect(harness.routeNativeElement!.querySelector('.card.cdk-drag-disabled')).not.toBeNull();
+    });
+  });
+
+  describe('after "Sincronizar ahora" in the header (Roadmap BUG-27)', () => {
+    it('reads the tasks again, so a task the sync made shows without a reload', async () => {
+      const { component, harness, text } = await render([card()]);
+      expect(listForProject).toHaveBeenCalledTimes(1);
+
+      listForProject.mockResolvedValue([card(), card({ id: 't9', title: 'Cookie banner' })]);
+      TestBed.inject(ProjectContext).synced.update((count) => count + 1);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+
+      expect(listForProject).toHaveBeenCalledTimes(2);
+      expect(component.cards()).toHaveLength(2);
+      expect(text()).toContain('Cookie banner');
+    });
+
+    it('does not read them twice on opening after a sync made earlier', async () => {
+      TestBed.inject(ProjectContext).synced.set(3);
+      await render([card()]);
+
+      expect(listForProject).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('the view of what blocks what (Roadmap TASK-22)', () => {

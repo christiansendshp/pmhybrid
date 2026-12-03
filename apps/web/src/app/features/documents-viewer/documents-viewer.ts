@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LabelPipe } from '../../shared/label.pipe.js';
-import { DatePipe } from '@angular/common';
+import { DOCUMENT, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -49,6 +49,8 @@ type ViewMode = 'documental' | 'structured';
 })
 export class DocumentsViewer implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
   private readonly documentsService = inject(DocumentsService);
   private readonly context = inject(ProjectContext);
 
@@ -105,6 +107,27 @@ export class DocumentsViewer implements OnInit {
   readonly headingIdByLine = computed(
     () => new Map(this.headings().map((heading) => [heading.lineIndex, heading.id])),
   );
+
+  /**
+   * A section link's address: this page plus the heading's anchor. A bare
+   * `#doc-line-…` resolves against `<base href="/">` and leaves the project
+   * (Roadmap BUG-28); the address is still a real one to copy or open apart.
+   */
+  sectionHref(headingId: string): string {
+    return `${this.router.url.split('#')[0]}#doc-line-${headingId}`;
+  }
+
+  /** Goes to the heading inside the page, without navigating: scrolled to and focused, so the keyboard follows. */
+  goToSection(event: MouseEvent, headingId: string): void {
+    const target = this.document.getElementById(`doc-line-${headingId}`);
+    // A click that asks for a new tab or window keeps the link's own address.
+    if (!target || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    event.preventDefault();
+    target.scrollIntoView({ block: 'start' });
+    target.focus({ preventScroll: true });
+  }
   readonly matchingLineCount = computed(
     () => findMatchingLines(this.displayedContent() ?? '', this.searchQuery()).length,
   );

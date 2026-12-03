@@ -9,7 +9,18 @@
     "watch": "ng build --watch --configuration development",
     "lint": "eslint \"src/**/*.ts\" \"src/**/*.html\"",
     "test": "ng test",
-    "test:a11y": "playwright test --config playwright.config.a11y.mts"
+    "test:a11y": "playwright test --config playwright.config.a11y.mts",
+    "test:e2e:ui": "playwright test --config playwright.config.e2e.mts",
+    "test:e2e:ui:reset": "pnpm --filter api exec tsx ../web/e2e/setup/reset.ts",
+    "test:e2e:ui:typecheck": "tsc -p e2e/tsconfig.json",
+    "test:e2e:ui:smoke": "playwright test --config playwright.config.e2e.mts e2e/specs/00-smoke",
+    "test:e2e:ui:equipo": "playwright test --config playwright.config.e2e.mts e2e/specs/01-equipo-y-roles",
+    "test:e2e:ui:proyectos": "playwright test --config playwright.config.e2e.mts e2e/specs/02-proyectos",
+    "test:e2e:ui:tareas": "playwright test --config playwright.config.e2e.mts e2e/specs/03-tareas-y-jerarquia",
+    "test:e2e:ui:kanban": "playwright test --config playwright.config.e2e.mts e2e/specs/04-kanban-y-circuito",
+    "test:e2e:ui:sync": "playwright test --config playwright.config.e2e.mts e2e/specs/05-sync-documentos",
+    "test:e2e:ui:vistas": "playwright test --config playwright.config.e2e.mts e2e/specs/06-vistas-y-seguimiento",
+    "test:e2e:ui:recorridos": "playwright test --config playwright.config.e2e.mts e2e/specs/07-recorridos-integrales"
   },
   "private": true,
   "dependencies": {

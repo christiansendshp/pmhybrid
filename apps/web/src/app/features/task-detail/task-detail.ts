@@ -23,7 +23,12 @@ import { ProjectMembers } from '../../core/project-members.js';
 import { ProjectsService } from '../../core/projects.service.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
 import { elapsedText, stageAgeText } from '../../core/stage-age.js';
-import { LEGAL_NEXT_STATUSES, statusLabel } from '../../core/task-status-policy.js';
+import {
+  LEGAL_NEXT_STATUSES,
+  canAssign,
+  canTransition,
+  statusLabel,
+} from '../../core/task-status-policy.js';
 import {
   Task,
   TaskDetail as TaskDetailModel,
@@ -109,6 +114,9 @@ export class TaskDetail implements OnInit {
   readonly canDelete = signal(false);
   /** Creating/editing a task and declaring dependencies need `task.write`; the API enforces it regardless (Roadmap SECURITY-02). */
   readonly canWrite = signal(false);
+  /** The requester's permissions in this project, for the moves and the assignment offered; the API checks them regardless. */
+  readonly permissions = signal<string[]>([]);
+  readonly permissionsRead = signal(false);
   readonly confirmingDelete = signal(false);
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
@@ -118,7 +126,16 @@ export class TaskDetail implements OnInit {
   /** The task does not exist (or was removed): a page of its own, not a blank one. */
   readonly notFound = signal(false);
   readonly loadError = signal<string | null>(null);
-  readonly describeChanges = describeAuditChanges;
+  /** Names for the ids the history holds: people and agents from the header, the hierarchy and the tasks from this page (Roadmap BUG-30). */
+  private readonly auditNames = computed(() => {
+    const { phases, epics, templates } = this.hierarchy();
+    return new Map<string, string>([
+      ...(this.projectContext?.actorNames() ?? new Map<string, string>()),
+      ...[...phases, ...epics, ...templates].map((item): [string, string] => [item.id, item.name]),
+      ...this.allTasks().map((task): [string, string] => [task.id, task.title]),
+    ]);
+  });
+  readonly describeChanges = (event: AuditEvent) => describeAuditChanges(event, this.auditNames());
   readonly actorKindLabel = actorKindLabel;
   readonly statusLabel = statusLabel;
 
@@ -181,6 +198,24 @@ export class TaskDetail implements OnInit {
     return current ? LEGAL_NEXT_STATUSES[current] : [];
   }
 
+  /**
+   * The legal moves this person's role can make (Roadmap BUG-25): a VIEWER gets none, a DEVELOPER no
+   * approval of a task in QA. Nothing is offered until the permissions are read.
+   */
+  readonly allowedNextStatuses = computed(() => {
+    const current = this.task()?.status;
+    const permissions = this.permissions();
+    return current
+      ? LEGAL_NEXT_STATUSES[current].filter((next) => canTransition(current, next, permissions))
+      : [];
+  });
+
+  /** Changing the assignee needs `task.assign`, or `task.reassign.locked` while the task is in development (brief §7, Roadmap BUG-25). */
+  readonly canChangeAssignee = computed(() => {
+    const task = this.task();
+    return task !== null && canAssign(task.status, this.permissions());
+  });
+
   /** Whether a move to `status` carries a note: the handoff to QA, and a return or an approval from it. */
   takesNote(status: TaskStatus): boolean {
     return (
@@ -189,9 +224,9 @@ export class TaskDetail implements OnInit {
     );
   }
 
-  /** The note field is shown when some move the task can make takes one. */
+  /** The note field is shown when some move the person can make takes one. */
   readonly anyMoveTakesNote = computed(() =>
-    this.legalNextStatuses().some((status) => this.takesNote(status)),
+    this.allowedNextStatuses().some((status) => this.takesNote(status)),
   );
 
   ngOnInit(): void {
@@ -239,6 +274,8 @@ export class TaskDetail implements OnInit {
     this.hierarchy.set(hierarchy);
     this.canDelete.set(permissions.includes(TASK_DELETE));
     this.canWrite.set(permissions.includes(TASK_WRITE));
+    this.permissions.set(permissions);
+    this.permissionsRead.set(true);
   }
 
   /** Task and its change history together, so the history always reflects the action just taken (brief §17). */

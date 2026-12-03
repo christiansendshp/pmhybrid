@@ -14,3 +14,8 @@ apps/api/prisma/demo-projects/
 apps/web/playwright-report/
 apps/web/test-results/
 apps/web/.playwright-a11y-auth.json
+# UI e2e suite (Roadmap TEST-02b): saved sessions, scratch documents, reports
+apps/web/e2e/.auth/
+apps/web/e2e/.work/
+apps/web/playwright-report-e2e/
+apps/web/test-results-e2e/

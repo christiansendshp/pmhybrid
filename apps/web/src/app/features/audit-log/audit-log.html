@@ -72,9 +72,7 @@
           <td>
             <ul class="audit-changes">
               @for (change of describeChanges(event); track change.field) {
-                <li>
-                  {{ change.field | label: 'taskField' }}: {{ change.from }} → {{ change.to }}
-                </li>
+                <li>{{ change.label }}: {{ change.from }} → {{ change.to }}</li>
               }
             </ul>
           </td>

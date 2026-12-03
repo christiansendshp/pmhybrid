@@ -19,8 +19,8 @@ describe('label (Roadmap UX-03a)', () => {
     expect(label('entryType', 'GAP')).toBe('Carencia');
     // A type a project made up is still readable.
     expect(label('entryType', 'RESEARCH')).toBe('Research');
-    expect(label('taskField', 'externalId')).toBe('ID del Roadmap');
-    expect(label('taskField', 'acceptanceCriteria')).toBe('Criterio de aceptación');
+    expect(label('field', 'externalId')).toBe('ID del Roadmap');
+    expect(label('field', 'acceptanceCriteria')).toBe('Criterio de aceptación');
     expect(label('ledgerState', 'IN_PROGRESS')).toBe('En curso');
   });
 
@@ -28,7 +28,7 @@ describe('label (Roadmap UX-03a)', () => {
     expect(label('operation', 'SOMETHING_NEW_HAPPENED')).toBe('Something new happened');
     expect(label('origin', 'ROBOT')).toBe('Robot');
     // camelCase field names too: never `Externalid`.
-    expect(label('taskField', 'lastSyncedAt')).toBe('Last synced at');
+    expect(label('field', 'lastSyncedAt')).toBe('Last synced at');
   });
 
   it('reads an empty value as a dash', () => {
@@ -48,5 +48,27 @@ describe('label (Roadmap UX-03a)', () => {
     for (const [kind, code] of samples) {
       expect(label(kind, code)).not.toMatch(/[A-Z]{3,}|_/);
     }
+  });
+});
+
+describe('the keys of an audit event (Roadmap BUG-30)', () => {
+  /** Every key the API was seen writing into an AuditEvent's previous or new value (api e2e database, 2026-11-24). */
+  const AUDIT_KEYS =
+    'acceptanceCriteria actorId aliases apiKeyChanged apiKeyId apiKeyRemoved applied assigneeActorId assigneesUpdated automatic avatarUrl blockedReason blockedSince body completedViaRemoval config conflictId conflictsClosed conflictsRaised deferred deletedAt dependenciesLinked dependenciesRemoved dependsOnTaskId description displayName docsPath documentsChanged dueDate email enabled entries entryErrors epicId error estimatedDate expiresAt externalId fields importedFromLedger instantCloseMinutes isActive kind leadActorId ledgerName ledgerQaHandoff model name neededDecision note order ownerClaimedAt parentTaskId permissionKeys phaseId placementsChanged prefix priority progressPercent progressRollupStrategy provider providerType qaApprovalRequired rawExternalRef rawOwner reason repoUrl reviewerActorId revokedAt roadmapTable roleId roleName rowRemoved scope skippedCycles sourceOrigin stageRole stagesDerived staleAfterHours startDate status strategy structuralTasksRetired structureSynced syncIntervalMinutes tableChanged tasksCreated tasksUpdated templateId title trigger wipLimitAgent wipLimitDevelopment wipLimitQa'.split(
+      ' ',
+    );
+  /** What `label` falls back to for a key nobody named: the key itself, in English words. */
+  const humanized = (key: string) => {
+    const spaced = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  };
+
+  it('names each of them in Spanish, never by the fallback', () => {
+    const unnamed = AUDIT_KEYS.filter(
+      (key) =>
+        label('field', key) === humanized(key) &&
+        !['Email', 'Error', 'ID'].includes(label('field', key)),
+    );
+    expect(unnamed).toEqual([]);
   });
 });

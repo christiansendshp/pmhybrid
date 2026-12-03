@@ -2,12 +2,13 @@
 
 ## Layout
 
-| Suite           | Location                  | Runner                                                              | What it covers                                                                                |
-| --------------- | ------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `apps/api` unit | `src/**/*.spec.ts`        | Vitest (`vitest.config.ts`)                                         | Pure logic: parsers, policy checks, utility functions — no DB, no HTTP                        |
-| `apps/api` e2e  | `test/**/*.e2e-spec.ts`   | Vitest (`vitest.config.e2e.ts`)                                     | Full `Nest.js` app + real Postgres via `supertest` — every module's real behavior             |
-| `apps/web` unit | `src/app/**/*.spec.ts`    | Vitest via Angular's `@angular/build:unit-test` builder (`ng test`) | Component/service logic with `TestBed`, mocked HTTP                                           |
-| `apps/web` a11y | `apps/web/a11y/*.spec.ts` | Playwright (`playwright.config.a11y.mts`) + `@axe-core/playwright`  | Real-browser WCAG 2.2 AA scan (Roadmap GAP-25) against the app shell + 5 representative pages |
+| Suite             | Location                          | Runner                                                              | What it covers                                                                                                       |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apps/api` unit   | `src/**/*.spec.ts`                | Vitest (`vitest.config.ts`)                                         | Pure logic: parsers, policy checks, utility functions — no DB, no HTTP                                               |
+| `apps/api` e2e    | `test/**/*.e2e-spec.ts`           | Vitest (`vitest.config.e2e.ts`)                                     | Full `Nest.js` app + real Postgres via `supertest` — every module's real behavior                                    |
+| `apps/web` unit   | `src/app/**/*.spec.ts`            | Vitest via Angular's `@angular/build:unit-test` builder (`ng test`) | Component/service logic with `TestBed`, mocked HTTP                                                                  |
+| `apps/web` a11y   | `apps/web/a11y/*.spec.ts`         | Playwright (`playwright.config.a11y.mts`) + `@axe-core/playwright`  | Real-browser WCAG 2.2 AA scan (Roadmap GAP-25) against the app shell + 5 representative pages                        |
+| `apps/web` UI e2e | `apps/web/e2e/specs/**/*.spec.ts` | Playwright (`playwright.config.e2e.mts`)                            | PM Hub walked by role through the real UI on a stack of its own (Roadmap TEST-02, ADR-026); see "UI e2e suite" below |
 
 Both apps' Vitest configs load `unplugin-swc` alongside `vite-tsconfig-paths`
 (ADR-003, `Stack_Tecnologies.md`) — esbuild's default TS transform silently
@@ -25,6 +26,8 @@ pnpm --filter api test:cov       # api unit with coverage and its floor
 pnpm test:e2e:cov      # api e2e with coverage and its floor
 pnpm test:backup          # the backup and restore-check scripts of deploy/backup, against a throwaway Postgres container (needs docker; Roadmap TASK-52)
 pnpm test:a11y          # web a11y only (root script -> pnpm --filter web test:a11y); needs Chromium: pnpm --filter web exec playwright install chromium
+pnpm test:e2e:ui          # the whole UI e2e suite (Roadmap TEST-02); one script per block: test:e2e:ui:smoke|equipo|proyectos|tareas|kanban|sync|vistas|recorridos
+pnpm test:e2e:ui:reset    # puts the suite's own database (pmhybrid_e2e_ui) back to its known state; pnpm test:e2e:ui:typecheck type-checks the suite
 pnpm -r lint            # oxlint (api) + eslint (web)
 pnpm -r build            # nest build + ng build (also the closest thing to a typecheck gate)
 ```
@@ -114,6 +117,52 @@ Re-run `test:e2e:db:setup` after adding a new Prisma migration.
   (`ledger-name` and `ledger-qa-handoff` write the two files they need otherwise); and what a test does
   to **every** project in the shared database (the LLM queue did) grows with the rest of the suite, so it
   has to cost nothing for the projects that have nothing to do.
+
+## UI e2e suite (Roadmap TEST-02, ADR-026)
+
+`apps/web/e2e/` walks PM Hub the way its people and agents use it, role by role, in a real Chromium and in
+Spanish: team and roles, projects, tasks, the Kanban circuit, sync with the documents, the tracking views and
+four end-to-end journeys. It does not repeat `apps/api/test` (the API's own rules) nor `apps/web/a11y`. The
+functional map it is built on, its test data, and the result of the last run (scenario × role × result, the
+assumptions, the bugs it reproduces, the missing `data-testid`s) are in `docs/qa/`.
+
+**Its own stack.** Ports 3000/4200 are the persistent Docker stack and the dev database `pmhybrid` holds real
+projects, so the suite never touches either. `playwright.config.e2e.mts` starts the API on **3100** (migrations,
+then `nest start` without watch, `SYNC_SCHEDULER_ENABLED=false`, `PROJECT_DOCS_BROWSE_ROOT` = `apps/web/e2e/.work`)
+against the database **`pmhybrid_e2e_ui`** of the dev Postgres (`docker compose up -d`; the first run creates it),
+and the web on **4210**; every browser context gets a `config.js` pointing at 3100. It refuses to reuse a server
+unless `E2E_UI_REUSE=1` (handy while writing a spec with both servers already up). Needs Chromium:
+`pnpm --filter web exec playwright install chromium`.
+
+**Known state.** `e2e/setup/reset.ts` (also `pnpm test:e2e:ui:reset`) refuses any database but
+`pmhybrid_e2e_ui`, truncates every table but the actors and the role catalog, deletes what the specs created,
+re-seeds, and copies the demo documents into `e2e/.work/docs/` and points the projects there, so no write-back
+reaches the repo's `docs/` nor the seed's demo files. The `setup` project resets from scratch and then, through
+the UI, creates the personas of each project role on the Team page, adds them to the demo projects from each
+project's header and keeps one session per role in `e2e/.auth/`. Every spec file starts with `resetBeforeAll()`,
+which keeps the personas and their grants, so the files do not depend on their order.
+
+**Conventions.**
+
+- Page objects in `e2e/pages/`, helpers in `e2e/fixtures/`, people in `e2e/personas/personas.ts`. Locate by role
+  and accessible name; the app has no `data-testid`, and where there is no accessible hook the page object says
+  so and `docs/qa/reporte.md` lists the id to add.
+- Scenarios are written as `test.step` "Dado / Cuando / Entonces" from the user's point of view, and assert what
+  the user sees, never only that nothing broke.
+- No `waitForTimeout`. Wait for the UI's state, for a response (`my-permissions` before asserting that a control
+  is absent), or for a request (`sendsTransition` proves a drop sent nothing; asserting "no alert" right after a
+  drop passes before the API answers). Notifications arrive by WebSocket push: assert the bell of a page left open.
+- A reproduced product bug keeps the scenario's own assertion and is wrapped in `expectBug('BUG-nn', …, assertion)`: only that assertion
+  is expected to fail (a broken step before it still fails the test), and the test fails, saying so, once the bug
+  is fixed; a scenario with no UI at all is
+  `test.fixme` with the reason. Every `BUG-nn` has its row in `docs/Roadmap.md`.
+- One worker: the specs move the same seeded tasks. The API throttles 100 requests a minute per route, counted for
+  every project and person (`GET /projects/:id` is asked on every page load of a project): inside a project, move
+  through its tabs and links instead of reloading. A fixture fails any test that gets a 429, saying so.
+- A full run takes about 10 minutes (8.3 measured on 2026-11-24, 97 tests). It is not wired into CI. Its HTML report is `apps/web/playwright-report-e2e/`.
+
+**Trouble.** Pages blank with "does not provide an export named …" in the console: the dev server's cache holds
+an old `@pmhybrid/shared-types`; stop the servers and delete `apps/web/.angular/cache`.
 
 ## Coverage floor (Roadmap TEST-01b)
 

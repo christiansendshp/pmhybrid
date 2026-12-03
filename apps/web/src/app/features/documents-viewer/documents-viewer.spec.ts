@@ -78,6 +78,25 @@ describe('DocumentsViewer (brief §10)', () => {
     );
   });
 
+  it('keeps a section link on this page and scrolls to its heading instead of navigating (Roadmap BUG-28)', async () => {
+    getRaw.mockResolvedValue({ kind: 'roadmap', content: '# Roadmap\n\n## Blocked\n\nNothing' });
+    const { harness } = await render();
+    const root = harness.routeNativeElement!;
+    const link = Array.from(root.querySelectorAll<HTMLAnchorElement>('.doc-outline a')).find(
+      (a) => a.textContent?.trim() === 'Blocked',
+    )!;
+    const heading = root.querySelector<HTMLElement>(`#${link.hash.slice(1)}`)!;
+    heading.scrollIntoView = vi.fn();
+
+    expect(link.getAttribute('href')).toBe(`/projects/p1/documents${link.hash}`);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(heading.scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it('lists past revisions and lets you view one, then return to the current content', async () => {
     const revisions: DocumentRevisionSummary[] = [
       { id: 'r1', contentHash: 'h1', source: 'SYNC', capturedAt: '2026-09-15T10:00:00.000Z' },

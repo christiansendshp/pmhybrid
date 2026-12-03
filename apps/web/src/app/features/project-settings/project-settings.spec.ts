@@ -358,7 +358,9 @@ describe('ProjectSettings', () => {
       await component.normalizeTitles();
       fixture.detectChanges();
 
-      expect(text()).toContain('Missing permission: project.update');
+      expect(text()).toContain(
+        'Tu rol no permite cambiar la configuración del proyecto (falta el permiso project.update).',
+      );
     });
   });
 

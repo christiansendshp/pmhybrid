@@ -137,7 +137,7 @@
                 <mat-select
                   class="members__select"
                   [placeholder]="'Agregar un rol para ' + member.actor.displayName"
-                  [attr.aria-label]="'Rol para asignar a ' + member.actor.displayName"
+                  [aria-label]="'Rol para asignar a ' + member.actor.displayName"
                   [ngModel]="selectedRoleFor(member.actorId)"
                   (ngModelChange)="setSelectedRoleFor(member.actorId, $event)"
                 >

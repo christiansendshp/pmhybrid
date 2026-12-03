@@ -122,7 +122,7 @@ describe('RolesPage (brief §4 — configurable role permissions)', () => {
     await component.saveEdit();
 
     expect(component.errorMessage()).toBe(
-      'This change would leave no actor able to manage roles; refused',
+      'No se guardó: con este cambio nadie podría gestionar los roles (roles.manage).',
     );
     expect(component.editingRoleId()).toBe('r2');
   });

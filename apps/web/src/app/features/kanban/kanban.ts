@@ -15,8 +15,8 @@ import { Timeline } from '../timeline/timeline.js';
 import type { LedgerSpans } from '../../core/timeline.js';
 import type { UnregisteredName } from '../../core/agent-lanes.js';
 import { SynchronizationService } from '../../core/synchronization.service.js';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -57,6 +57,7 @@ import {
   HierarchyService,
   ProjectHierarchy,
 } from '../../core/hierarchy.service.js';
+import { dropRefusal } from '../../core/board-drop.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { newIdempotencyKey } from '../../core/idempotency-key.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
@@ -68,6 +69,8 @@ import { ProjectsService } from '../../core/projects.service.js';
 import { Viewport } from '../../core/viewport.js';
 import {
   KANBAN_STATUSES,
+  canDragAny,
+  canTransition,
   isDraggableTransition,
   statusLabel,
 } from '../../core/task-status-policy.js';
@@ -138,6 +141,7 @@ export class Kanban implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly waitingService = inject(WaitingService);
   private readonly risksService = inject(RisksService);
+  private readonly document = inject(DOCUMENT);
   readonly viewport = inject(Viewport);
 
   /**
@@ -179,6 +183,8 @@ export class Kanban implements OnInit {
 
   /** Creating a task needs `task.write`; the API enforces it regardless (Roadmap SECURITY-02). */
   readonly canWrite = computed(() => this.context.permissions().includes(TASK_WRITE));
+  /** A role that holds none of the keys of the moves a drag makes reads the board: its cards cannot be picked up (Roadmap BUG-25). */
+  readonly canDrag = computed(() => canDragAny(this.context.permissions()));
 
   readonly statuses = KANBAN_STATUSES;
   /** How long without a move makes a task stale, as the filter offers it (Roadmap TASK-16). */
@@ -348,13 +354,29 @@ export class Kanban implements OnInit {
     );
   });
 
-  /** One stable predicate per column, so a card only enters a column it may legally move to. */
+  /**
+   * One stable predicate per column, so a card only enters a column it may legally move to and whose move
+   * the person's role may make (Roadmap BUG-25); a column that refuses it says why when it is let go there.
+   */
   readonly canEnter = Object.fromEntries(
     KANBAN_STATUSES.map((status) => [
       status,
-      (drag: CdkDrag<TaskCard>) => isDraggableTransition(drag.data.status, status),
+      (drag: CdkDrag<TaskCard>) =>
+        isDraggableTransition(drag.data.status, status) &&
+        canTransition(drag.data.status, status, this.context.permissions()),
     ]),
   ) as Record<TaskStatus, (drag: CdkDrag<TaskCard>) => boolean>;
+
+  /** The header's sync count when this page last read the tasks: a sync made before it opened is already in what it read. */
+  private seenSync = this.context.synced();
+  /** After "Sincronizar ahora" in the header the tasks are read again: the run may have made or moved some (Roadmap BUG-27). */
+  private readonly afterSync = effect(() => {
+    const synced = this.context.synced();
+    if (synced !== this.seenSync) {
+      this.seenSync = synced;
+      untracked(() => void this.refreshAfterSync());
+    }
+  });
 
   /** The project this page shows, for the list to read from. */
   get projectId(): string {
@@ -519,12 +541,37 @@ export class Kanban implements OnInit {
     return card.blockedSince ? elapsedText(card.blockedSince) : null;
   }
 
-  async onDrop(event: CdkDragDrop<TaskCard[]>, toStatus: TaskStatus): Promise<void> {
+  /**
+   * The column the card was let go over. CDK hands the drop to the column that holds the card's placeholder,
+   * which is not the one under the pointer when that one refused the card: its own column, or one it crossed
+   * on the way (EN DESARROLLO towards TERMINADA crosses QA). The column under the pointer is what was meant
+   * (Roadmap BUG-24).
+   */
+  private aimedStatus(event: CdkDragDrop<TaskCard[]>, droppedOn: TaskStatus): TaskStatus | null {
+    if (event.isPointerOverContainer !== false) {
+      return event.previousContainer === event.container ? null : droppedOn;
+    }
+    const point = event.dropPoint;
+    if (!point || typeof this.document.elementFromPoint !== 'function') {
+      return null;
+    }
+    const column = this.document.elementFromPoint(point.x, point.y)?.closest('[data-drop-status]');
+    const status = column?.getAttribute('data-drop-status');
+    return KANBAN_STATUSES.find((known) => known === status) ?? null;
+  }
+
+  async onDrop(event: CdkDragDrop<TaskCard[]>, droppedOn: TaskStatus): Promise<void> {
     const card = event.item.data as TaskCard;
-    if (
-      event.previousContainer === event.container ||
-      !isDraggableTransition(card.status, toStatus)
-    ) {
+    const toStatus = this.aimedStatus(event, droppedOn);
+    if (!toStatus || toStatus === card.status) {
+      return;
+    }
+    // A card that comes back says why: a move the policy does not make, one not made by dragging, or one
+    // the role cannot make (Roadmap BUG-24, BUG-25). Nothing is sent.
+    const refusal = dropRefusal(card, toStatus, this.context.permissions());
+    if (refusal) {
+      this.wipNotice.set(null);
+      this.boardError.set(refusal);
       return;
     }
     // A task sent back from QA says why, if the person wants to; cancelling leaves it where it was (Roadmap TASK-28).
@@ -537,9 +584,16 @@ export class Kanban implements OnInit {
       reason = answer;
     }
     this.boardError.set(null);
-    // Open the column it lands in: sorted past the cap it would seem to have vanished.
-    if (event.container.id) {
-      this.expandColumn(event.container.id);
+    // Open the column it lands in: sorted past the cap it would seem to have vanished. It is in the lane
+    // of the column CDK dropped it on, which may not be the column under the pointer.
+    const containerId = event.container.id;
+    if (containerId) {
+      const suffix = `-${droppedOn}`;
+      this.expandColumn(
+        containerId.endsWith(suffix)
+          ? `${containerId.slice(0, -suffix.length)}-${toStatus}`
+          : containerId,
+      );
     }
     // Move the card right away; the reload below settles it either way.
     this.cards.update((cards) =>
@@ -685,6 +739,25 @@ export class Kanban implements OnInit {
   /** A review was approved or rejected: the queue is read again. */
   onReviewed(): void {
     void this.reloadCards();
+  }
+
+  /** What a sync may have changed: the tasks, the phases and epics, and what the view in use reads besides them. */
+  private async refreshAfterSync(): Promise<void> {
+    await this.reloadCards();
+    try {
+      this.hierarchy.set(await this.hierarchyService.load(this.projectId));
+    } catch {
+      // The board keeps the hierarchy it had; the tasks are what the sync is about.
+    }
+    if (this.view() === 'agents') {
+      await this.readUnregistered();
+    } else if (this.view() === 'waiting') {
+      await this.readWaiting();
+    } else if (this.view() === 'dependencies') {
+      await this.readRisks();
+    } else if (this.view() === 'timeline') {
+      await this.readSpans();
+    }
   }
 
   private async reloadCards(): Promise<void> {

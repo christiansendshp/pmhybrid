@@ -73,6 +73,16 @@ in the chain (`JwtAuthGuard`, and `ProjectMemberGuard` where present) — "no
 permission required" means any authenticated member, never "no auth
 required."
 
+The web client never offers what the API would refuse, though it is no layer of
+its own (the API checks again): `apps/web/src/app/core/task-status-policy.ts`
+mirrors the key of every move (`TRANSITION_PERMISSIONS`, one per rule of the
+API's `TASK_STATUS_TRANSITIONS`) and of the assignment (`task.assign`, or
+`task.reassign.locked` while `EN_DESARROLLO`). The task page shows only the
+moves and the assignment the person's role can make; the board lets a card be
+picked up only by a role that holds the key of some drag, lets it enter only
+the columns the role can move it to, and says why when it is let go anywhere
+else, naming the missing key (Roadmap BUG-24, BUG-25).
+
 ## Audit origin by auth method (Roadmap GAP-24)
 
 `JwtStrategy` and `ApiKeyGuard` both set `JwtPayload.authMethod` (`'JWT'` for

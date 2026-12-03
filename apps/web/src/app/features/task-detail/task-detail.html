@@ -222,7 +222,7 @@
 
   <section>
     <h3>Transición</h3>
-    @if (legalNextStatuses().includes('QA') && reviewers().length > 0) {
+    @if (allowedNextStatuses().includes('QA') && reviewers().length > 0) {
       <mat-select
         aria-label="Revisor (opcional) al pasar a QA"
         placeholder="Revisor (opcional)"
@@ -248,10 +248,14 @@
         (ngModelChange)="moveNote.set($event)"
       ></textarea>
     }
-    @for (status of legalNextStatuses(); track status) {
+    @for (status of allowedNextStatuses(); track status) {
       <button mat-flat-button type="button" [disabled]="acting()" (click)="transition(status)">
         {{ statusLabel(status) }}
       </button>
+    } @empty {
+      @if (permissionsRead()) {
+        <p class="meta-text">Tu rol en este proyecto no puede cambiar el estado de esta tarea.</p>
+      }
     }
   </section>
 
@@ -271,24 +275,27 @@
         permiso especial.
       </p>
     }
-    <mat-select
-      aria-label="Asignar a"
-      placeholder="Asignar a…"
-      [ngModel]="selectedAssigneeId()"
-      (ngModelChange)="selectedAssigneeId.set($event)"
-    >
-      @for (member of members(); track member.actorId) {
-        <mat-option [value]="member.actorId">{{ member.actor.displayName }}</mat-option>
-      }
-    </mat-select>
-    <button
-      mat-flat-button
-      type="button"
-      [disabled]="!selectedAssigneeId() || acting()"
-      (click)="assign()"
-    >
-      Asignar
-    </button>
+    <!-- Only to a role that may change it now (Roadmap BUG-25); the API checks it again. -->
+    @if (canChangeAssignee()) {
+      <mat-select
+        aria-label="Asignar a"
+        placeholder="Asignar a…"
+        [ngModel]="selectedAssigneeId()"
+        (ngModelChange)="selectedAssigneeId.set($event)"
+      >
+        @for (member of members(); track member.actorId) {
+          <mat-option [value]="member.actorId">{{ member.actor.displayName }}</mat-option>
+        }
+      </mat-select>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!selectedAssigneeId() || acting()"
+        (click)="assign()"
+      >
+        Asignar
+      </button>
+    }
   </section>
 
   <section>
@@ -388,7 +395,7 @@
           {{ event.operation | label: 'operation' }} ({{ event.origin | label: 'origin' }})
           <ul>
             @for (change of describeChanges(event); track change.field) {
-              <li>{{ change.field | label: 'taskField' }}: {{ change.from }} → {{ change.to }}</li>
+              <li>{{ change.label }}: {{ change.from }} → {{ change.to }}</li>
             }
           </ul>
         </li>

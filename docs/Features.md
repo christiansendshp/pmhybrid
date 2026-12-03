@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 226
-- Latest verification: `VALIDAR green 216s; moved rows hash equals the originals` (2026-12-03)
+- Verified capabilities: 246
+- Latest verification: `VALIDAR green; pnpm test:e2e:ui 95 passed, 2 skipped` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -241,3 +241,23 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-58 | My Projects draws the 50 newest and offers the rest (ADR-029): scanning every row was the cost, not the API or the drawing; no browser test passes half its limit | CI 47179379636: 110 passed, slowest 8.5s, my projects 25.3s to 2.8s | log:GAP-58 | 2026-12-03 |
 | GAP-60 | My Projects keeps keyboard focus on one show-more button that changes its text; the cap is now in the product flows | VALIDAR green 239s; 2 new tests failed before; Chromium keeps focus | log:GAP-60 | 2026-12-03 |
 | GAP-61 | Moved DEC-001..006, BUG-17, DEPENDENCY-01/02, GAP-43 and TASK-05 word for word to docs/history/Roadmap-closed-20261203.md; their work is indexed under TECH_DEBT-01, GAP-33, UX-05, TASK-26, TASK-09 and TASK-25 | VALIDAR green 216s; moved rows hash equals the originals | log:GAP-61 | 2026-12-03 |
+| TEST-02a | docs/qa/mapa-funcional.md maps PM Hub's screens and actions by role, the Kanban state machine with the permission of each move and 13 ambiguities; docs/qa/inventario-datos.md names the seed task that witnesses each UI e2e case and how a test creates the ones the seed lacks | read against apps/web/src routes, guards and templates, access-catalog.ts and task-status-policy.ts; the smoke spec per role confirms the visibility it checks | log:TEST-02a | 2026-11-20 |
+| TEST-02b | The UI e2e suite runs on a stack of its own (database pmhybrid_e2e_ui in the dev Postgres, API 3100, web 4210, ADR-026): a reset truncates, re-seeds and points the demo projects at copies of their documents; the setup project creates each role's persona through Team and the project header and keeps a session per role; pnpm test:e2e:ui:smoke checks what each role sees | pnpm test:e2e:ui:smoke 10 passed twice in a row with servers started by Playwright (86 s, 76 s); tsc -p e2e clean; dev database pmhybrid untouched | log:TEST-02b | 2026-11-20 |
+| TEST-02c | UI e2e block 1: team, role catalog and project members by role (16 pass, BUG-20 reproduced, member removal has no UI) | pnpm test:e2e:ui:equipo 16 passed, 1 fixme | log:TEST-02c | 2026-11-20 |
+| TEST-02d | UI e2e block 2: projects | 14 passed twice | log:TEST-02d | 2026-11-20 |
+| TEST-02e | UI e2e block 3: tasks | 17 passed, 1 fixme | log:TEST-02e | 2026-11-20 |
+| TEST-02f | UI e2e block 4: Kanban | 19 passed | log:TEST-02f | 2026-11-20 |
+| TEST-02g | UI e2e block 5: sync | 12 passed twice | log:TEST-02g | 2026-11-20 |
+| TEST-02h | UI e2e block 6: views | 20 passed twice | log:TEST-02h | 2026-11-20 |
+| TEST-02i | UI e2e block 7: journeys | 13 passed twice | log:TEST-02i | 2026-11-20 |
+| TEST-02j | UI e2e report and testing docs | 96 tests: 94 pass, 2 fixme | log:TEST-02j | 2026-11-20 |
+| TEST-02 | UI e2e suite by role with Playwright (BUG-20 to BUG-30) | pnpm test:e2e:ui green | log:TEST-02 | 2026-11-20 |
+| BUG-20 | Deactivated actors leave a project's assignees and agent lanes | pnpm test:e2e:ui green; pnpm test:e2e green | log:BUG-20 | 2026-11-24 |
+| BUG-21 | Header role picker named for its member | pnpm test:e2e:ui green | log:BUG-21 | 2026-11-24 |
+| BUG-22 | API error messages shown in Spanish | pnpm test:e2e:ui green | log:BUG-22 | 2026-11-24 |
+| BUG-24 | Board says why a refused drop came back | pnpm test:e2e:ui green | log:BUG-24 | 2026-11-24 |
+| BUG-25 | Task page and board offer only the role's moves | pnpm test:e2e:ui green | log:BUG-25 | 2026-11-24 |
+| BUG-27 | Board in view refreshes after a manual sync | pnpm test:e2e:ui green | log:BUG-27 | 2026-11-24 |
+| BUG-28 | Document section links stay on the page | pnpm test:e2e:ui green | log:BUG-28 | 2026-11-24 |
+| BUG-30 | Audit shows names and Spanish field names | pnpm test:e2e:ui green | log:BUG-30 | 2026-11-24 |
+| GAP-62 | Integrated the QA session's UI journey suite, its 8 fixes (BUG-20 to 22, 24, 25, 27, 28, 30), QA documents and the installed skill version (ADR-026, ADR-030) with GAP-51 to GAP-61; BUG-23, 26 and 29 stay open | VALIDAR green; pnpm test:e2e:ui 95 passed, 2 skipped | log:GAP-62 | 2026-12-03 |

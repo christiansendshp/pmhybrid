@@ -61,7 +61,9 @@
         <ul>
           @for (heading of headings(); track heading.id) {
             <li [style.paddingLeft.px]="(heading.level - 1) * 12">
-              <a [href]="'#doc-line-' + heading.id">{{ heading.text }}</a>
+              <a [href]="sectionHref(heading.id)" (click)="goToSection($event, heading.id)">{{
+                heading.text
+              }}</a>
             </li>
           }
         </ul>
@@ -73,6 +75,7 @@
         <div
           class="doc-line"
           [id]="headingIdByLine().has($index) ? 'doc-line-' + headingIdByLine().get($index) : null"
+          [attr.tabindex]="headingIdByLine().has($index) ? -1 : null"
         >
           @for (segment of segmentsFor(line); track $index) {
             @if (segment.matched) {

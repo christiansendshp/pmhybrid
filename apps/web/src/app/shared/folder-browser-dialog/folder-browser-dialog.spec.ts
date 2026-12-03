@@ -258,7 +258,9 @@ describe('FolderBrowserDialog (Roadmap GAP-27, UX-05)', () => {
       await settle();
 
       expect(browse).toHaveBeenCalledWith('D:\\somewhere');
-      expect(text()).toContain('Path is outside the allowed roots for project documents');
+      expect(text()).toContain(
+        'Esa carpeta está fuera de las permitidas para los documentos de proyectos.',
+      );
       // The typed text stays to be corrected, and the folder on screen does not change.
       expect(pathField().value).toBe('D:\\somewhere');
       expect(text()).toContain('my-project-docs');
@@ -311,7 +313,7 @@ describe('FolderBrowserDialog (Roadmap GAP-27, UX-05)', () => {
 
       expect(browse).toHaveBeenNthCalledWith(1, '/old/path');
       expect(browse).toHaveBeenNthCalledWith(2, undefined);
-      expect(text()).toContain('Directory not found: /old/path');
+      expect(text()).toContain('La carpeta no existe: /old/path');
       expect(text()).toContain('my-project-docs');
       expect(pathField().value).toBe(DOCS_HOST);
     });

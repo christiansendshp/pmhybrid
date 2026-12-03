@@ -20,9 +20,15 @@ export class ProjectMembersService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * The project's members as the app offers them: an active membership of an
+   * active actor. A person or agent deactivated on the Team page keeps the
+   * membership (reactivated, they are back where they were), but cannot be
+   * assigned (BR-007), so they are not listed (Roadmap BUG-20).
+   */
   findAllForProject(projectId: string) {
     return this.prisma.projectMember.findMany({
-      where: { projectId, isActive: true },
+      where: { projectId, isActive: true, actor: { isActive: true } },
       include: {
         actor: {
           select: { id: true, displayName: true, kind: true, email: true },

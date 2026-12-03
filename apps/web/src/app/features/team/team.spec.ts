@@ -186,7 +186,7 @@ describe('Team (brief §3 — administrable actors)', () => {
       }),
     );
     await component.setActive(me, false);
-    expect(component.errorMessage()).toBe('You cannot deactivate yourself');
+    expect(component.errorMessage()).toBe('No se puede desactivar la propia cuenta.');
   });
 
   it('edits an agent: name, provider and config are sent together', async () => {
@@ -353,7 +353,7 @@ describe('Team (brief §3 — administrable actors)', () => {
       await component.createAgent();
 
       expect(component.errorMessage()).toBe(
-        'That ledger name or alias is already used by another agent',
+        'Ese nombre de registro o alias ya lo usa otro agente.',
       );
       expect(component.agentForm.getRawValue().aliases).toBe('claude');
     });
@@ -470,7 +470,9 @@ describe('Team (brief §3 — administrable actors)', () => {
     );
 
     await component.createKey('a1');
-    expect(component.keyErrorMessage()).toBe('Missing permission: actors.manage');
+    expect(component.keyErrorMessage()).toBe(
+      'Tu rol no permite gestionar personas y agentes (falta el permiso actors.manage).',
+    );
     expect(component.justCreatedKey()).toBeNull();
   });
 

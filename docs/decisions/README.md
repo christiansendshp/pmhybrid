@@ -31,6 +31,8 @@ and documents cite them by id (`ADR-002`).
 | [ADR-023](ADR-023-the-skills-tables-and-prettier-skips-them.md)                  | 2026-10-16 | CONFIRMED | This repo's own documents follow the latest skill's tables, and prettier skips them     |
 | [ADR-024](ADR-024-the-skill-copy-searches-the-archives-with-one-grep.md)         | 2026-10-26 | CONFIRMED | This repo's copy of the skill searches the archives with one grep                       |
 | [ADR-025](ADR-025-blocked-rows-are-pause-with-bloqueo.md)                        | 2026-11-05 | CONFIRMED | A blocked task is a PAUSE row with category BLOQUEO; vanished PM Hub tasks stay open    |
+| [ADR-026](ADR-026-the-ui-e2e-suite-runs-on-a-stack-of-its-own.md)                | 2026-11-20 | CONFIRMED | The UI e2e suite runs on its own database, ports and document copies                    |
 | [ADR-027](ADR-027-the-e2e-files-of-a-worker-share-its-modules.md)                | 2026-12-03 | CONFIRMED | The e2e files of a worker share its modules                                             |
 | [ADR-028](ADR-028-the-browser-suite-raises-the-request-budget-of-its-own-api.md) | 2026-12-03 | CONFIRMED | The browser suite raises the request budget of its own API                              |
 | [ADR-029](ADR-029-my-projects-shows-the-first-fifty-projects.md)                 | 2026-12-03 | CONFIRMED | My Projects shows the first fifty projects                                              |
+| [ADR-030](ADR-030-the-skill-copy-is-the-installed-version.md)                    | 2026-12-03 | CONFIRMED | The skill copy is the installed version (supersedes ADR-024)                            |

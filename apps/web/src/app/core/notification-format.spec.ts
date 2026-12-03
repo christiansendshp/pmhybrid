@@ -65,6 +65,22 @@ describe('describeNotification (brief §29)', () => {
     ).toBe('Falló la sincronización: ENOENT: no such file');
   });
 
+  it('says a sync failure the API words in Spanish (Roadmap BUG-22)', () => {
+    expect(
+      describeNotification(
+        notification({
+          type: 'SYNC_FAILED',
+          payload: {
+            error:
+              "Could not read Roadmap.md or Agentslog.md from the project's docs folder (ENOENT) — check that the folder exists and holds them",
+          },
+        }),
+      ),
+    ).toBe(
+      'Falló la sincronización: No se pudo leer Roadmap.md o Agentslog.md de la carpeta de documentos del proyecto (ENOENT): revisar que la carpeta exista y los tenga.',
+    );
+  });
+
   it('says what happened to a task the person holds (Roadmap GAP-36c)', () => {
     const about = (type: string, title?: string) =>
       describeNotification(notification({ type, payload: title ? { title } : {} }));

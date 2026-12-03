@@ -214,6 +214,22 @@ describe('Administrable actors (brief §3 — e2e)', () => {
       .send({ actorId: member.id })
       .expect(400);
 
+    // Not offered as a member while inactive (Roadmap BUG-20); the membership itself is kept.
+    const memberIds = async () =>
+      (
+        await request(server())
+          .get(`/projects/${projectId}/members`)
+          .set('Authorization', auth())
+          .expect(200)
+      ).body.map((m: { actorId: string }) => m.actorId);
+    expect(await memberIds()).not.toContain(member.id);
+    await request(server())
+      .patch(`/agents/${member.id}`)
+      .set('Authorization', auth())
+      .send({ isActive: true })
+      .expect(200);
+    expect(await memberIds()).toContain(member.id);
+
     const outsider = await createAgent();
     await request(server())
       .patch(`/agents/${outsider.id}`)

@@ -1,3 +1,4 @@
+import { translateApiMessage } from './api-messages.js';
 import type { Notification } from './notifications.service.js';
 
 /** The task a notification is about, or a neutral word when the payload does not say. */
@@ -43,7 +44,11 @@ export function describeNotification(notification: Notification): string {
       return `La sincronización encontró ${count} conflicto${count === 1 ? '' : 's'} por resolver`;
     }
     case 'SYNC_FAILED': {
-      const error = typeof payload['error'] === 'string' ? payload['error'] : 'Error desconocido';
+      // The run's own reason, in Spanish where it is one of the API's sentences (Roadmap BUG-22).
+      const error =
+        typeof payload['error'] === 'string' && payload['error']
+          ? translateApiMessage(payload['error'])
+          : 'Error desconocido';
       return `Falló la sincronización: ${error}`;
     }
     case 'ROADMAP_ENTRIES_INVALID': {

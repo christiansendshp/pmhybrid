@@ -1,8 +1,8 @@
 @if (result().withoutAgent > 0) {
   <p class="meta-text agent-lanes__note">
     {{ result().withoutAgent }}
-    {{ result().withoutAgent === 1 ? 'tarea' : 'tareas' }} sin agente (de una persona o sin
-    asignar): no están en ningún carril.
+    {{ result().withoutAgent === 1 ? 'tarea' : 'tareas' }} sin agente (de una persona, de un agente
+    desactivado o sin asignar): no están en ningún carril.
   </p>
 }
 
