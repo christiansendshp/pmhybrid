@@ -8,7 +8,8 @@ import { actorKindLabel } from '../../core/actor-kind.js';
 import { Actor, ActorsService } from '../../core/actors.service.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { ProjectContext } from '../../core/project-context.js';
-import { ProjectMember, ProjectsService } from '../../core/projects.service.js';
+import { ProjectMembers } from '../../core/project-members.js';
+import { Project, ProjectsService } from '../../core/projects.service.js';
 import { Role, RoleAssignment, RolesService } from '../../core/roles.service.js';
 import { syncNeedsAttention, syncStatusLabel } from '../../core/sync-status.js';
 import { SyncRun, SynchronizationService } from '../../core/synchronization.service.js';
@@ -28,7 +29,7 @@ import { ScrollCue, showWhenActive } from '../../shared/scroll-cue';
     MatSelectModule,
     ScrollCue,
   ],
-  providers: [ProjectContext],
+  providers: [ProjectContext, ProjectMembers],
   templateUrl: './project-dashboard.html',
   styleUrl: './project-dashboard.scss',
 })
@@ -39,6 +40,7 @@ export class ProjectDashboard implements OnInit {
   private readonly rolesService = inject(RolesService);
   private readonly synchronizationService = inject(SynchronizationService);
   private readonly context = inject(ProjectContext);
+  private readonly projectMembers = inject(ProjectMembers);
 
   readonly tabs = [
     { label: 'Kanban', path: 'kanban' },
@@ -58,7 +60,7 @@ export class ProjectDashboard implements OnInit {
   readonly membersOpen = signal(false);
 
   readonly project = this.context.project;
-  readonly members = signal<ProjectMember[]>([]);
+  readonly members = this.projectMembers.list;
   readonly candidateActors = signal<Actor[]>([]);
   readonly canManageMembers = signal(false);
   readonly selectedActorId = signal<string | null>(null);
@@ -108,9 +110,10 @@ export class ProjectDashboard implements OnInit {
   private async load(): Promise<void> {
     const projectId = this.projectId;
     void this.loadLastSyncRun(projectId);
-    const [project, members, permissions, users, agents, roles, assignments] = await Promise.all([
-      this.projectsService.getById(projectId),
-      this.projectsService.listMembers(projectId),
+    // The route read the project before this page opened.
+    const project = this.route.snapshot.data['project'] as Project;
+    const [members, permissions, users, agents, roles, assignments] = await Promise.all([
+      this.projectMembers.load(projectId),
       this.projectsService.myPermissions(projectId),
       this.actorsService.listUsers(),
       this.actorsService.listAgents(),
@@ -120,7 +123,6 @@ export class ProjectDashboard implements OnInit {
 
     this.context.project.set(project);
     this.context.permissions.set(permissions);
-    this.members.set(members);
     this.canManageMembers.set(permissions.includes('project.members.manage'));
     this.canManageRoles.set(permissions.includes('project.roles.manage'));
     this.projectRoles.set(roles.filter((r) => r.scope === 'PROJECT'));
@@ -222,8 +224,8 @@ export class ProjectDashboard implements OnInit {
 
     this.selectedActorId.set(null);
     this.selectedNewMemberRoleId.set(null);
-    this.members.set(await this.projectsService.listMembers(this.projectId));
-    const memberActorIds = new Set(this.members().map((m) => m.actorId));
+    const members = await this.projectMembers.reload(this.projectId);
+    const memberActorIds = new Set(members.map((m) => m.actorId));
     this.candidateActors.set(this.candidateActors().filter((a) => !memberActorIds.has(a.id)));
   }
 }

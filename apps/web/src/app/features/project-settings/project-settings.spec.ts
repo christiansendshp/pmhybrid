@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectContext } from '../../core/project-context.js';
+import { ProjectMembers } from '../../core/project-members.js';
 import { Project, ProjectsService } from '../../core/projects.service.js';
 import { TasksService } from '../../core/tasks.service.js';
 import { ProjectSettings } from './project-settings.js';
@@ -42,6 +43,7 @@ describe('ProjectSettings', () => {
     TestBed.configureTestingModule({
       providers: [
         ProjectContext,
+        ProjectMembers,
         { provide: ProjectsService, useValue: { update, listMembers } },
         { provide: TasksService, useValue: { normalizeProjectTitles } },
         { provide: MatDialog, useValue: { open: dialogOpen } },
@@ -190,11 +192,13 @@ describe('ProjectSettings', () => {
       { actorId: 'a1', actor: { id: 'a1', displayName: 'Jane', kind: 'HUMAN' } },
       { actorId: 'a2', actor: { id: 'a2', displayName: 'ClaudeBot', kind: 'AI_AGENT' } },
     ]);
+    // The page loads them (Roadmap GAP-57); the section only shows that copy.
+    await TestBed.inject(ProjectMembers).load('p1');
     const { component, context, fixture } = render(['project.update']);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(listMembers).toHaveBeenCalledWith('p1');
+    expect(listMembers).toHaveBeenCalledTimes(1);
     expect(component.members()).toEqual([
       { actorId: 'a1', actor: { id: 'a1', displayName: 'Jane', kind: 'HUMAN' } },
       { actorId: 'a2', actor: { id: 'a2', displayName: 'ClaudeBot', kind: 'AI_AGENT' } },

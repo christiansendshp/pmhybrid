@@ -8,6 +8,7 @@ import { AuditEvent, AuditService } from '../../core/audit.service.js';
 import { BoardMemory } from '../../core/board-query.js';
 import { HierarchyService, ProjectHierarchy } from '../../core/hierarchy.service.js';
 import { ProjectContext } from '../../core/project-context.js';
+import { ProjectMembers } from '../../core/project-members.js';
 import { Project, ProjectsService } from '../../core/projects.service.js';
 import { TaskDetail as TaskDetailModel, TasksService } from '../../core/tasks.service.js';
 import { TaskFormValue } from '../../shared/task-form/task-form.js';
@@ -132,6 +133,7 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
     TestBed.configureTestingModule({
       providers: [
         ProjectContext,
+        ProjectMembers,
         provideRouter([
           {
             path: 'projects/:projectId',

@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { describeHttpError } from '../../core/http-error.js';
 import { ProjectContext } from '../../core/project-context.js';
+import { ProjectMembers } from '../../core/project-members.js';
 import { actorKindLabel } from '../../core/actor-kind.js';
 import {
   PROGRESS_ROLLUP_STRATEGIES,
@@ -16,7 +17,6 @@ import {
   PROJECT_STATUSES,
   Project,
   ProgressRollupStrategy,
-  ProjectMember,
   ProjectStatus,
   ProjectsService,
 } from '../../core/projects.service.js';
@@ -65,6 +65,7 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
 })
 export class ProjectSettings {
   private readonly context = inject(ProjectContext);
+  private readonly projectMembers = inject(ProjectMembers);
   private readonly projectsService = inject(ProjectsService);
   private readonly fb = inject(FormBuilder);
   private readonly dialog = inject(MatDialog);
@@ -88,9 +89,8 @@ export class ProjectSettings {
   readonly normalizeError = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   /** Roadmap GAP-32: candidates for "Responsable" — this project's own members, human or AI agent. */
-  readonly members = signal<ProjectMember[]>([]);
+  readonly members = this.projectMembers.list;
   readonly actorKindLabel = actorKindLabel;
-  private membersLoaded = false;
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.pattern(NOT_BLANK)]],
@@ -135,12 +135,6 @@ export class ProjectSettings {
       const project = this.project();
       if (project && this.form.pristine) {
         this.form.reset(toFormValue(project));
-      }
-      if (project && !this.membersLoaded) {
-        this.membersLoaded = true;
-        void this.projectsService
-          .listMembers(project.id)
-          .then((members) => this.members.set(members));
       }
     });
     effect(() => {

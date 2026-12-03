@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { globalPermissionGuard } from './core/global-permission.guard';
-import { projectMemberGuard } from './core/project-member.guard';
+import { projectResolver } from './core/project.resolver';
 import { AppShell } from './layout/app-shell/app-shell';
 
 export const routes: Routes = [
@@ -47,12 +47,13 @@ export const routes: Routes = [
       },
       {
         path: 'projects/:projectId',
-        canActivate: [projectMemberGuard],
+        // Reads the project once, for the header, and turns away whoever cannot open it (Roadmap GAP-57).
+        resolve: { project: projectResolver },
         loadComponent: () =>
           import('./features/project-dashboard/project-dashboard').then((m) => m.ProjectDashboard),
-        // Every child below (including ProjectSettings) injects ProjectContext,
-        // which only ProjectDashboard provides — keep them nested here, never
-        // routed standalone, or DI throws NullInjectorError at runtime.
+        // The children below inject ProjectContext, and some ProjectMembers, which
+        // only ProjectDashboard provides — keep them nested here, never routed
+        // standalone, or DI throws NullInjectorError at runtime.
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'kanban' },
           {

@@ -97,12 +97,12 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     revoke: ReturnType<typeof vi.fn>;
   };
   let projectsService: {
-    getById: ReturnType<typeof vi.fn>;
     listMembers: ReturnType<typeof vi.fn>;
     myPermissions: ReturnType<typeof vi.fn>;
     addMember: ReturnType<typeof vi.fn>;
   };
   let permissions: string[];
+  let routeData: { project: Project };
   let triggerSync: ReturnType<typeof vi.fn>;
   let listSyncRuns: ReturnType<typeof vi.fn>;
 
@@ -110,6 +110,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     triggerSync = vi.fn();
     listSyncRuns = vi.fn().mockResolvedValue([]);
     permissions = ['project.roles.manage', 'project.members.manage'];
+    routeData = { project: PROJECT };
     rolesService = {
       listRoles: vi.fn().mockResolvedValue([devRole, qaRole, adminGlobalRole]),
       listAssignments: vi.fn().mockResolvedValue([assignment({ id: 'ar1', roleId: 'r-dev' })]),
@@ -117,7 +118,6 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
       revoke: vi.fn().mockResolvedValue(undefined),
     };
     projectsService = {
-      getById: vi.fn().mockResolvedValue(PROJECT),
       listMembers: vi.fn().mockResolvedValue([member(ana)]),
       // Reads `permissions` lazily so a test can reassign it after beforeEach runs.
       myPermissions: vi.fn().mockImplementation(() => Promise.resolve(permissions)),
@@ -129,7 +129,13 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ projectId: 'p1' }) } },
+          // The route has read the project before the page opens (Roadmap GAP-57).
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ projectId: 'p1' }),
+              data: routeData,
+            },
+          },
         },
         { provide: ProjectsService, useValue: projectsService },
         {
@@ -167,10 +173,10 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     const normalized = (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
     expect(normalized).toContain('Responsable: sin asignar');
 
-    projectsService.getById.mockResolvedValue({
+    routeData.project = {
       ...PROJECT,
       lead: { id: 'a2', displayName: 'Carla Díaz', kind: 'HUMAN' },
-    });
+    };
     const { fixture: withLead } = await render();
     const text = withLead.nativeElement.textContent as string;
     expect(text).toContain('Responsable:');
@@ -369,8 +375,8 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     );
   });
 
-  it('says so when the project cannot be loaded, instead of rendering an empty header', async () => {
-    projectsService.getById.mockRejectedValue(
+  it('says so when the page cannot be loaded, instead of rendering an empty header', async () => {
+    projectsService.myPermissions.mockRejectedValue(
       new HttpErrorResponse({ status: 500, error: { message: 'Something broke' } }),
     );
     const { fixture, component } = await render();

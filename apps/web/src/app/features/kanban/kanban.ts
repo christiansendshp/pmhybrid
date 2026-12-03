@@ -61,9 +61,10 @@ import { describeHttpError } from '../../core/http-error.js';
 import { newIdempotencyKey } from '../../core/idempotency-key.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
 import { ProjectContext } from '../../core/project-context.js';
+import { ProjectMembers } from '../../core/project-members.js';
 import { elapsedText, stageAgeText } from '../../core/stage-age.js';
 import { WipState, countAgentWip, countInStatus, wipRatio, wipState } from '../../core/wip.js';
-import { ProjectMember, ProjectsService } from '../../core/projects.service.js';
+import { ProjectsService } from '../../core/projects.service.js';
 import { Viewport } from '../../core/viewport.js';
 import {
   KANBAN_STATUSES,
@@ -131,6 +132,7 @@ export class Kanban implements OnInit {
   private readonly synchronization = inject(SynchronizationService);
   private readonly hierarchyService = inject(HierarchyService);
   private readonly context = inject(ProjectContext);
+  private readonly projectMembers = inject(ProjectMembers);
   private readonly router = inject(Router);
   private readonly memory = inject(BoardMemory);
   private readonly dialog = inject(MatDialog);
@@ -225,7 +227,7 @@ export class Kanban implements OnInit {
   }
 
   readonly cards = signal<TaskCard[]>([]);
-  readonly members = signal<ProjectMember[]>([]);
+  readonly members = this.projectMembers.list;
   readonly hierarchy = signal<ProjectHierarchy>(EMPTY_HIERARCHY);
   readonly loading = signal(true);
   readonly boardError = signal<string | null>(null);
@@ -374,13 +376,12 @@ export class Kanban implements OnInit {
     this.readViewFromAddress();
     try {
       // The list reads its own page, so it does not load every task to show the first one.
-      const [cards, members, hierarchy] = await Promise.all([
+      const [cards, , hierarchy] = await Promise.all([
         this.view() === 'list' ? Promise.resolve([]) : this.fetchCards(),
-        this.projectsService.listMembers(this.projectId),
+        this.projectMembers.load(this.projectId),
         this.hierarchyService.load(this.projectId),
       ]);
       this.cards.set(cards);
-      this.members.set(members);
       this.hierarchy.set(hierarchy);
       if (this.view() === 'agents') {
         await this.readUnregistered();
@@ -635,7 +636,7 @@ export class Kanban implements OnInit {
     try {
       await this.projectsService.registerLedgerAgent(this.projectId, name);
       // The agent is a member now and its entries answer to it: the lanes, the names and the cards change.
-      this.members.set(await this.projectsService.listMembers(this.projectId));
+      await this.projectMembers.reload(this.projectId);
       await this.readUnregistered();
       await this.reloadCards();
     } catch (error) {

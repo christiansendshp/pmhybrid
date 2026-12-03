@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 222
-- Latest verification: `e2e 753 of 753; VALIDAR 208s` (2026-12-03)
+- Verified capabilities: 223
+- Latest verification: `routed web spec: 2 of each before, 1 after; VALIDAR green` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -100,7 +100,7 @@ Use one row per stable capability. Link long specifications or runbooks from
 | SECURITY-04b | HTTP hardening (helmet, CORS allowlist, WebSocket limits) and API keys with expiry, scope, last use and their own budget | SECURITY-04b1 and 04b2 verified | log:SECURITY-04b | 2026-09-21 |
 | SECURITY-04 | Authentication and transport hardening: uniform login, production guards, a password change, helmet, a CORS allowlist, WebSocket limits and API keys with expiry, scope, last use and a budget of their own | SECURITY-04a, 04b1 and 04b2 verified: api e2e 253 pass | log:SECURITY-04 | 2026-09-21 |
 | TEST-01b | The API unit and e2e runs measure coverage with v8 and fail below a floor just under today's value (unit 42/41/34/42, e2e 84/74/87/84 for statements/branches/functions/lines); CI runs both gated commands | test:cov and test:e2e:cov pass at the floor (43.8/43.2/36.5/43.5 and 86.2/76.4/89.9/86.1); a floor of 99 fails as intended | log:TEST-01b | 2026-09-21 |
-| TEST-01c | auth.interceptor (bearer header, one refresh and one retry, no refresh for the auth endpoints, redirect when the refresh fails), the login page (validation before any request, success, wrong credentials, double submit) and projectMemberGuard (member, non-member, no project id) have specs | web unit 236 pass, eslint clean | log:TEST-01c | 2026-09-21 |
+| TEST-01c | auth.interceptor (bearer header, one refresh and one retry, no refresh for the auth endpoints, redirect when the refresh fails), the login page (validation before any request, success, wrong credentials, double submit) and the project member check (member, non-member, no project id; a resolver since GAP-57) have specs | web unit 236 pass, eslint clean | log:TEST-01c | 2026-09-21 |
 | TEST-01d | The axe suite visits every signed-in route (workload, team, roles, conflicts, audit, project settings and the project page, on top of the seven it had), all with no violation; docs/architecture.md says how the three large services would be split, seam by seam and in what order | a11y 15 pass | log:TEST-01d | 2026-09-21 |
 | TEST-01 | The local e2e database resets every run, coverage has a floor in CI, the web core pieces have specs and every signed-in route is checked for accessibility | TEST-01a, 01b, 01c and 01d verified | log:TEST-01 | 2026-09-21 |
 | GAP-36a | Creating a project creates the docs folder and whichever of Roadmap.md and Agentslog.md is missing (latest skill format, never overwriting, reported in scaffolded); the first sync succeeds and the first task lands in Active work; the skill's own init and check accept the skeletons | api unit 390 and e2e 257 pass (coverage 86.2/76.4/89.8/86.1, above the floor); upstream init preserves the files and check is OK | log:GAP-36a | 2026-09-21 |
@@ -237,3 +237,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-55 | A drive path no host mount translates is refused by an API on a machine without drives, instead of being read as a folder under the working folder | VALIDAR green; CI 47155142730 passed e2e on Linux; a11y is GAP-56 | log:GAP-55 | 2026-12-03 |
 | GAP-56 | the browser accessibility suite passes on the database CI leaves: seeded demo board, long words wrap, 24px links, one row of board views on phones with the current one whole, RATE_LIMIT_PER_MINUTE (ADR-028) | CI run 47170084791 on 274e5ed green; accessibility 110 passed, 0 failed, skipped or flaky, including the 2 runtime-config tests only CI can run; VALIDAR 222s | log:GAP-56 | 2026-12-03 |
 | GAP-59 | the mark-all-read notification e2e uses a recipient it creates, not the demo actor that parallel files share | e2e 753 of 753; VALIDAR 208s | log:GAP-59 | 2026-12-03 |
+| GAP-57 | a project page asks once for the project and once for its members. Decided: a resolver replaces the member guard (its spec replaced by project.resolver.spec) and ProjectMembers keeps one copy per page; not a root cache, which a rename would leave stale | routed web spec: 2 of each before, 1 after; VALIDAR green | log:GAP-57 | 2026-12-03 |

@@ -10,6 +10,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HierarchyService, ProjectHierarchy } from '../../core/hierarchy.service.js';
 import { ProjectContext } from '../../core/project-context.js';
+import { ProjectMembers } from '../../core/project-members.js';
 import { ProjectsService } from '../../core/projects.service.js';
 import { SynchronizationService } from '../../core/synchronization.service.js';
 import { RisksService } from '../../core/risks.service.js';
@@ -136,6 +137,7 @@ describe('Kanban (brief §15)', () => {
     TestBed.configureTestingModule({
       providers: [
         ProjectContext,
+        ProjectMembers,
         provideRouter([
           {
             path: 'projects/:projectId',

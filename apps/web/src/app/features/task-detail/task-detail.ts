@@ -19,7 +19,8 @@ import {
 import { describeHttpError } from '../../core/http-error.js';
 import { newIdempotencyKey } from '../../core/idempotency-key.js';
 import { ProjectContext } from '../../core/project-context.js';
-import { ProjectMember, ProjectsService } from '../../core/projects.service.js';
+import { ProjectMembers } from '../../core/project-members.js';
+import { ProjectsService } from '../../core/projects.service.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
 import { elapsedText, stageAgeText } from '../../core/stage-age.js';
 import { LEGAL_NEXT_STATUSES, statusLabel } from '../../core/task-status-policy.js';
@@ -69,6 +70,7 @@ export class TaskDetail implements OnInit {
   private readonly auditService = inject(AuditService);
   private readonly hierarchyService = inject(HierarchyService);
   private readonly projectContext = inject(ProjectContext, { optional: true });
+  private readonly projectMembers = inject(ProjectMembers);
   readonly ledgerDiverges = ledgerDiverges;
   readonly divergenceText = ledgerDivergenceText;
 
@@ -85,7 +87,7 @@ export class TaskDetail implements OnInit {
     return task ? stageAgeText(task.status, task.statusChangedAt) : null;
   });
   readonly history = signal<AuditEvent[]>([]);
-  readonly members = signal<ProjectMember[]>([]);
+  readonly members = this.projectMembers.list;
   readonly allTasks = signal<Task[]>([]);
   readonly hierarchy = signal<ProjectHierarchy>(EMPTY_HIERARCHY);
   readonly selectedAssigneeId = signal<string | null>(null);
@@ -211,6 +213,8 @@ export class TaskDetail implements OnInit {
   }
 
   private async load(): Promise<void> {
+    // Asked as the page opens, while the header's own request is on its way, so the two make one.
+    const members = this.projectMembers.load(this.projectId);
     try {
       await this.reload();
     } catch (error) {
@@ -222,8 +226,8 @@ export class TaskDetail implements OnInit {
       }
       return;
     }
-    const [members, allTasks, hierarchy, permissions, reviewers] = await Promise.all([
-      this.projectsService.listMembers(this.projectId),
+    const [, allTasks, hierarchy, permissions, reviewers] = await Promise.all([
+      members,
       this.tasksService.listForProject(this.projectId),
       this.hierarchyService.load(this.projectId),
       this.projectsService.myPermissions(this.projectId),
@@ -231,7 +235,6 @@ export class TaskDetail implements OnInit {
       this.tasksService.reviewers(this.projectId).catch(() => []),
     ]);
     this.reviewers.set(reviewers);
-    this.members.set(members);
     this.allTasks.set(allTasks);
     this.hierarchy.set(hierarchy);
     this.canDelete.set(permissions.includes(TASK_DELETE));
