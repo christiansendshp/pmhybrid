@@ -37,3 +37,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-029](ADR-029-my-projects-shows-the-first-fifty-projects.md)                 | 2026-12-03 | CONFIRMED | My Projects shows the first fifty projects                                              |
 | [ADR-030](ADR-030-the-skill-copy-is-the-installed-version.md)                    | 2026-12-03 | CONFIRMED | The skill copy is the installed version (supersedes ADR-024)                            |
 | [ADR-031](ADR-031-moves-without-a-ledger-entry-reach-the-row.md)                 | 2026-12-03 | CONFIRMED | Moves without a ledger entry reach the Roadmap row                                      |
+| [ADR-032](ADR-032-a-manual-sync-takes-task-write.md)                             | 2026-12-03 | CONFIRMED | A manual synchronization takes task.write                                               |

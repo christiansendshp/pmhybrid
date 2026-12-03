@@ -364,6 +364,24 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     expect(fixture.nativeElement.textContent).toContain('Sin sincronizar todavía');
   });
 
+  describe('"Sincronizar ahora" (Roadmap BUG-26)', () => {
+    const syncButton = (host: HTMLElement) => host.querySelector('.page-header__actions button');
+
+    it('is offered with task.write', async () => {
+      permissions = ['task.write'];
+      const { fixture } = await render();
+
+      expect(syncButton(fixture.nativeElement)?.textContent?.trim()).toBe('Sincronizar ahora');
+    });
+
+    it('is not offered without task.write', async () => {
+      permissions = [];
+      const { fixture } = await render();
+
+      expect(syncButton(fixture.nativeElement)).toBeNull();
+    });
+  });
+
   it('shows why the last sync failed without anyone pressing anything', async () => {
     listSyncRuns.mockResolvedValue([
       {

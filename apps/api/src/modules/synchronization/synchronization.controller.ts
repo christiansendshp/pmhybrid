@@ -1,5 +1,8 @@
 import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { PERMISSIONS } from '@pmhybrid/shared-types';
 import { CurrentActorId } from '../../common/decorators/current-actor-id.decorator.js';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator.js';
+import { PermissionGuard } from '../../common/guards/permission.guard.js';
 import { ProjectMemberGuard } from '../../common/guards/project-member.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AgentLedgerLinkService } from '../agents/agent-ledger-link.service.js';
@@ -16,6 +19,9 @@ export class SynchronizationController {
     private readonly agentLinks: AgentLedgerLinkService,
   ) {}
 
+  /** A run creates and changes tasks, so starting one takes the permission to write them (Roadmap BUG-26). */
+  @UseGuards(PermissionGuard)
+  @RequirePermission(PERMISSIONS.TASK_WRITE)
   @Post('sync')
   triggerManualSync(
     @Param('projectId') projectId: string,

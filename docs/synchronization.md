@@ -12,7 +12,8 @@ and write-back that consume the parser's output.
   `Project` whose latest `SyncRun` started at least `syncIntervalMinutes` ago
   (a project has no `lastSyncedAt` of its own: the time comes from its runs),
   lengthened by the backoff after failures (below).
-- **Manual**: `POST /projects/:id/sync` ("Sincronizar ahora", brief §11).
+- **Manual**: `POST /projects/:id/sync` ("Sincronizar ahora", brief §11), by a
+  member who holds `task.write` (Roadmap BUG-26).
 - **Webhook** (Roadmap GAP-29, brief §27/§29): `POST /webhooks/github`
   verifies GitHub's `X-Hub-Signature-256`, then syncs every `Project` whose
   `docsPath` names the pushed repository (see `docs/permissions.md`'s

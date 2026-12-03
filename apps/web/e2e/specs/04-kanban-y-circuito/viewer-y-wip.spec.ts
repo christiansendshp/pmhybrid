@@ -1,4 +1,4 @@
-import { test, expect, expectBug, resetBeforeAll, useRole } from '../../fixtures/test';
+import { test, expect, resetBeforeAll, useRole } from '../../fixtures/test';
 import { sendsTransition } from '../../fixtures/drag';
 import { KanbanPage } from '../../pages/kanban.page';
 import { ProjectSettingsPage } from '../../pages/project-settings.page';
@@ -70,15 +70,14 @@ test.describe('VIEWER (Valeria Lectora)', () => {
     await expect(kanban.cardIn('EN_DESARROLLO', 'MA-2')).toBeVisible();
   });
 
-  test('no puede sincronizar el proyecto [SUPUESTO A-05]', async ({ page }) => {
+  test('no puede sincronizar el proyecto: no ve "Sincronizar ahora" (A-05, BUG-26)', async ({
+    page,
+  }) => {
     const shell = new ProjectShell(page);
+    // The title shows once the project and the requester's permissions are read, together.
     await shell.goto(MOBILE.id);
     await expect(shell.members).toBeVisible();
-    await expectBug('BUG-26', 'un VIEWER puede correr "Sincronizar ahora"', async () => {
-      await expect(page.getByRole('button', { name: 'Sincronizar ahora' })).toHaveCount(0, {
-        timeout: 2_000,
-      });
-    });
+    await expect(shell.syncButton).toHaveCount(0);
   });
 });
 

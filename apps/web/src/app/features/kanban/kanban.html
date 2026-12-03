@@ -314,7 +314,11 @@
   <p class="meta-text">Cargando el tablero…</p>
 } @else if (cards().length === 0) {
   <p class="board-empty">
-    Todavía no hay tareas. Crea la primera, o sincroniza el Roadmap del proyecto.
+    @if (canWrite()) {
+      Todavía no hay tareas. Crea la primera, o sincroniza el Roadmap del proyecto.
+    } @else {
+      Todavía no hay tareas.
+    }
   </p>
 } @else if (visibleCards().length === 0) {
   <p class="board-empty">Ninguna tarea coincide con estos filtros.</p>

@@ -219,6 +219,25 @@ describe('Kanban (brief §15)', () => {
     expect(text()).toContain('1 de 1 tareas');
   });
 
+  describe('an empty board (Roadmap BUG-26)', () => {
+    const emptyMessage = (harness: { routeNativeElement: HTMLElement | null }) =>
+      harness.routeNativeElement!.querySelector('.board-empty')?.textContent?.trim();
+
+    it('suggests creating or synchronizing to someone who can write tasks', async () => {
+      const { harness } = await render([]);
+
+      expect(emptyMessage(harness)).toBe(
+        'Todavía no hay tareas. Crea la primera, o sincroniza el Roadmap del proyecto.',
+      );
+    });
+
+    it('only says there are no tasks to someone who cannot write them', async () => {
+      const { harness } = await render([], []);
+
+      expect(emptyMessage(harness)).toBe('Todavía no hay tareas.');
+    });
+  });
+
   describe('how long a card has been blocked (Roadmap TASK-31)', () => {
     const alertOf = (harness: { routeNativeElement: HTMLElement | null }) =>
       Array.from(harness.routeNativeElement!.querySelectorAll('.card__alert'))

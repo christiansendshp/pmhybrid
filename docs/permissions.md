@@ -17,7 +17,7 @@ Authoritative source: `packages/shared-types/src/permissions.ts` (the
 | `task.reopen`            | Project | Reopen a `TERMINADA` task                                                                                                   |
 | `task.reassign.locked`   | Project | Reassign a task locked by `EN_DESARROLLO`                                                                                   |
 | `task.delete`            | Project | Remove a task (soft delete; its Roadmap row is taken out)                                                                   |
-| `task.write`             | Project | Create and edit a task's own fields and declare or remove its dependencies                                                  |
+| `task.write`             | Project | Create and edit a task's own fields, declare or remove its dependencies, and start a manual sync                            |
 | `conflict.resolve`       | Project | Resolve a sync conflict (applying a status change still needs that move's key; restoring a vanished row needs `task.write`) |
 | `project.update`         | Project | Update project settings, and create/edit phases/epics/templates                                                             |
 | `project.members.manage` | Project | Add or remove project members                                                                                               |
@@ -286,6 +286,11 @@ Now:
   read** (and comment); give them a role such as `DEVELOPER` or `AI_AGENT`.
 - **Commenting** stays open to any member (the comments ticket, GAP-31,
   specifies it) — the one write a `VIEWER` keeps.
+- **`POST /projects/:id/sync`**, the header's `Sincronizar ahora`, needs
+  `task.write` (Roadmap BUG-26, ADR-032): a run creates and changes tasks and
+  raises conflicts. The web shows the button only to who holds the key. Scheduled
+  and webhook runs are the system's, and reading the runs stays open to every
+  member.
 - **`POST /projects/:id/conflicts/:id/resolve`** needs `conflict.resolve`
   (seeded for `OWNER`, `PROJECT_ADMIN`, `PROJECT_MANAGER`). On top of that, what
   the resolution _applies_ is held to the same rules as doing it by hand: a

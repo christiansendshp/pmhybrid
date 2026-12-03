@@ -6,6 +6,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
+import { assignProjectRole } from './helpers/roles.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
 
 const ACTIVE_HEADER = `| ID | Outcome | Acceptance check | Status | Owner | Depends on |
@@ -242,6 +243,14 @@ describe('Internal notifications (e2e)', () => {
     const projectId = await createProjectAt(docsPath);
     const member = await createUser();
     await addMember(projectId, member.id);
+    // Starting a synchronization takes task.write (Roadmap BUG-26).
+    await assignProjectRole(
+      server(),
+      auth(),
+      projectId,
+      member.id,
+      'DEVELOPER',
+    );
 
     // The MEMBER triggers this one, so the OWNER — a non-triggering active
     // member — is the one who receives (and here marks read) a notification.

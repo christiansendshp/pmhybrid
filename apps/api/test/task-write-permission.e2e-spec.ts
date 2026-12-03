@@ -133,6 +133,32 @@ describe('task.write (e2e, Roadmap SECURITY-02)', () => {
       .expect(201);
   });
 
+  it.each([
+    ['no role at all', undefined],
+    ['the read-only VIEWER role', 'VIEWER'],
+  ])('a member with %s cannot start a synchronization (Roadmap BUG-26)', async (_label, roleName) => {
+    const { projectId } = await setup();
+    const token = await memberToken(projectId, roleName);
+
+    const refused = await request(server()).post(`/projects/${projectId}/sync`).set('Authorization', token).expect(403);
+
+    expect(refused.body.message).toContain('task.write');
+  });
+
+  it('a member with the VIEWER role still reads the synchronization runs (Roadmap BUG-26)', async () => {
+    const { projectId } = await setup();
+    const token = await memberToken(projectId, 'VIEWER');
+
+    await request(server()).get(`/projects/${projectId}/sync-runs`).set('Authorization', token).expect(200);
+  });
+
+  it('a DEVELOPER can start a synchronization (Roadmap BUG-26)', async () => {
+    const { projectId } = await setup();
+    const token = await memberToken(projectId, 'DEVELOPER');
+
+    await request(server()).post(`/projects/${projectId}/sync`).set('Authorization', token).expect(201);
+  });
+
   it('commenting stays open to any member, as the comments ticket specifies', async () => {
     const { projectId, taskId } = await setup();
     const token = await memberToken(projectId);

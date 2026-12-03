@@ -31,9 +31,11 @@
         Sin sincronizar todavía
       }
     </span>
-    <button mat-flat-button type="button" [disabled]="syncing()" (click)="syncNow()">
-      {{ syncing() ? 'Sincronizando…' : 'Sincronizar ahora' }}
-    </button>
+    @if (canSync()) {
+      <button mat-flat-button type="button" [disabled]="syncing()" (click)="syncNow()">
+        {{ syncing() ? 'Sincronizando…' : 'Sincronizar ahora' }}
+      </button>
+    }
   </div>
 </header>
 

@@ -17,6 +17,8 @@ import { SyncRun, SynchronizationService } from '../../core/synchronization.serv
 import { Viewport } from '../../core/viewport.js';
 import { ScrollCue, showWhenActive } from '../../shared/scroll-cue';
 
+const TASK_WRITE = 'task.write';
+
 /** Project header inside the app shell: identity, sync, members and the section tabs. */
 @Component({
   selector: 'app-project-dashboard',
@@ -68,6 +70,8 @@ export class ProjectDashboard implements OnInit {
   /** Role picked in the same "add a member" form — optional, assigned right after the member is added. */
   readonly selectedNewMemberRoleId = signal<string | null>(null);
   readonly syncing = signal(false);
+  /** A run creates and changes tasks, so the button is for whoever may write them (Roadmap BUG-26). */
+  readonly canSync = computed(() => this.context.permissions().includes(TASK_WRITE));
   readonly lastSyncRun = signal<SyncRun | null>(null);
   readonly syncStatusLabel = syncStatusLabel;
   /** The last run failed: why, from the run itself, so it is visible without pressing anything (Roadmap UX-01). */

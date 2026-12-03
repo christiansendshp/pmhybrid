@@ -53,7 +53,7 @@ Resolver `projectResolver` (reemplazó al guard `projectMemberGuard`, Roadmap GA
 `/projects` (no ve el proyecto).
 
 **Header (todas las pestañas).** h1 con el nombre, `Responsable: …`, línea de sincronización y
-`Sincronizar ahora` [libre: también VIEWER, A-05], avisos de sincronización (`.sync-entry-errors`: entradas
+`Sincronizar ahora` (con `task.write`, ADR-032), avisos de sincronización (`.sync-entry-errors`: entradas
 ilegibles del Roadmap, dependencias en círculo, falla), región `Miembros`: con `project.members.manage`
 [UI] `Agregar miembro` (+ rol, si además tiene `project.roles.manage`); con `project.roles.manage` [UI]
 `Asignar` rol y `Revocar <ROL>`. **No hay control para quitar un miembro** (A-02). Pestañas: Kanban,
@@ -82,7 +82,7 @@ permisos). Las vistas Lista, En revisión, Por agente, Esperando, Dependencias y
 | PROJECT_MANAGER                  | sus proyectos      | crear/editar, asignar, mover, aprobar/rechazar QA, reabrir, reasignar bloqueada, quitar tareas, resolver conflictos, agregar miembros | configuración del proyecto (solo lectura), asignar roles, Equipo/Roles en escritura                                                |
 | DEVELOPER                        | sus proyectos      | crear/editar, asignar, ASIGNADA→EN DESARROLLO→QA                                                                                      | `Aprobar`/`Rechazar` ocultos; reabrir, reasignar bloqueada y quitar: la API lo rechaza (los botones de transición sí se ven, A-04) |
 | QA                               | sus proyectos      | crear/editar, aprobar y rechazar desde En revisión o el detalle                                                                       | mover a EN DESARROLLO desde ASIGNADA y asignar (API)                                                                               |
-| VIEWER                           | sus proyectos      | leer todo, sincronizar (A-05), arrastrar sin efecto (A-06)                                                                            | `Nueva tarea`, Aprobar/Rechazar, editar, dependencias, quitar, resolver conflictos                                                 |
+| VIEWER                           | sus proyectos      | leer todo, arrastrar sin efecto (A-06)                                                                                                | `Sincronizar ahora`, `Nueva tarea`, Aprobar/Rechazar, editar, dependencias, quitar, resolver conflictos                            |
 | Miembro de otro proyecto         | solo sus proyectos | —                                                                                                                                     | el proyecto ajeno no figura en Mis proyectos y su URL redirige a `/projects`                                                       |
 
 ## 4. Máquina de estados del Kanban
@@ -148,8 +148,8 @@ qué, los mensajes de la API se muestran en español, el tablero en pantalla rel
 `Sincronizar ahora` (sigue sin haber push de otra cosa que notificaciones: es el header el que avisa) y un actor
 desactivado deja de ser asignable. Lo que este mapa dice del código en §1 a §5 (por ejemplo, que solo la API
 rechaza con un 403 en inglés) describe el estado anterior. A-15 (BUG-29) quedó
-arreglado el 2026-12-03 (ADR-031). Siguen abiertos A-05 (BUG-26) y A-09 (BUG-23), que esperan una decisión de
-producto.
+arreglado el 2026-12-03 (ADR-031), y A-05 (BUG-26) el mismo día (ADR-032: sincronizar pide `task.write`). Sigue
+abierto A-09 (BUG-23).
 
 | ID   | Qué                                                                                                                                                                                                                    | Efecto en la suite                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
