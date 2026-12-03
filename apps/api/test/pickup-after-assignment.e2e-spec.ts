@@ -320,6 +320,140 @@ describe('An agent picks up in the documents what PM Hub handed out (e2e, Roadma
     });
   });
 
+  describe('removing a member takes their name out of the rows they held (Roadmap GAP-63)', () => {
+    /** An agent of its own in the project, so its names are in no other row of the fixtures. */
+    async function leaver(projectId: string) {
+      const unique = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+      const name = `Leaver ${unique}`;
+      const alias = `leaver-${unique}`;
+      const agent = await request(server())
+        .post('/agents')
+        .set('Authorization', auth())
+        .send({ displayName: name, providerType: 'custom', aliases: [alias] })
+        .expect(201);
+      const actorId = agent.body.id as string;
+      await request(server())
+        .post(`/projects/${projectId}/members`)
+        .set('Authorization', auth())
+        .send({ actorId })
+        .expect(201);
+      return { actorId, name, alias };
+    }
+
+    const remove = (projectId: string, actorId: string) =>
+      request(server())
+        .delete(`/projects/${projectId}/members/${actorId}`)
+        .set('Authorization', auth())
+        .expect(200);
+
+    const formats = [
+      {
+        format: 'old tables',
+        roadmap: oldTables('PENDIENTE'),
+        agentslog: undefined,
+        id: 'B-1',
+      },
+      {
+        format: 'YAML entries',
+        roadmap: YAML_ROADMAP,
+        agentslog: undefined,
+        id: 'Y-1',
+      },
+      {
+        format: 'skill tables',
+        roadmap: SKILL_ROADMAP,
+        agentslog: SKILL_AGENTSLOG,
+        id: 'F01-E01-T05',
+      },
+    ];
+
+    /** A task handed to a new agent, who is then removed from the project. */
+    async function handedOutAndRemoved({
+      roadmap,
+      agentslog,
+      id,
+    }: (typeof formats)[number]) {
+      const project = await projectWith(roadmap, agentslog);
+      const { actorId, name } = await leaver(project.projectId);
+      await assign(
+        project.projectId,
+        (await taskOf(project.projectId, id)).id,
+        actorId,
+      );
+      expect(project.read()).toContain(name);
+      await remove(project.projectId, actorId);
+      return { project, name };
+    }
+
+    it.each(formats)(
+      'the document no longer names them ($format)',
+      async (format) => {
+        const { project, name } = await handedOutAndRemoved(format);
+
+        expect(project.read()).not.toContain(name);
+      },
+    );
+
+    it.each(formats)(
+      'the next sync raises no conflict and leaves the task to nobody ($format)',
+      async (format) => {
+        const { project } = await handedOutAndRemoved(format);
+
+        const summary = await sync(project.projectId);
+
+        expect([
+          summary.conflictsRaised,
+          (await taskOf(project.projectId, format.id)).assigneeActorId,
+        ]).toEqual([0, null]);
+      },
+    );
+
+    it('empties the owner of work in development, which keeps its state', async () => {
+      const project = await projectWith(oldTables('PENDIENTE'));
+      const { actorId } = await leaver(project.projectId);
+      const task = await taskOf(project.projectId, 'B-1');
+      await assign(project.projectId, task.id, actorId);
+      await move(project.projectId, task.id, 'EN_DESARROLLO');
+
+      await remove(project.projectId, actorId);
+
+      expect(project.read()).toMatch(
+        /\| B-1 \| Title \| check \| EN_DESARROLLO \| — \|/,
+      );
+    });
+
+    it('takes out a name they also go by, as the document wrote it', async () => {
+      const project = await projectWith(oldTables('PENDIENTE'));
+      const { actorId, alias } = await leaver(project.projectId);
+      project.edit('| PENDIENTE | — |', `| PENDIENTE | ${alias} |`);
+      await sync(project.projectId);
+      expect((await taskOf(project.projectId, 'B-1')).assigneeActorId).toBe(
+        actorId,
+      );
+
+      await remove(project.projectId, actorId);
+
+      expect(project.read()).toMatch(
+        /\| B-1 \| Title \| check \| PENDIENTE \| — \|/,
+      );
+    });
+
+    it('leaves a row the document already gave to somebody else', async () => {
+      const project = await projectWith(oldTables('PENDIENTE'));
+      const { actorId, name } = await leaver(project.projectId);
+      await assign(
+        project.projectId,
+        (await taskOf(project.projectId, 'B-1')).id,
+        actorId,
+      );
+      project.edit(new RegExp(`${name}@[^ |]+`), 'somebody-else');
+
+      await remove(project.projectId, actorId);
+
+      expect(project.read()).toContain('| somebody-else |');
+    });
+  });
+
   describe('giving work back lowers the coarse word of the row', () => {
     it.each([
       {

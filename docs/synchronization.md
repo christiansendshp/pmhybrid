@@ -240,6 +240,14 @@ only when the row's content hash changed, because it also depends on who is a
 member _now_: an owner that named nobody at the last sync is picked up once
 that member is added. Resolving never writes to a document.
 
+**A removed member leaves the owner** (Roadmap GAP-63, ADR-034). Removing a
+member takes their name out of the row of each open task they held, under
+whichever of their names it uses (display name, ledger name or alias): the Owner
+cell of the tables, or the `assigned_agent` or `owner` field of an entry that
+names them. A row that already gives the task to somebody else is left, and so
+are `executor` and anybody else the entry names, so an accountable `owner` it
+keeps is read as the assignee at the next sync. The Agentslog is not rewritten.
+
 `GET /projects/:projectId/unresolved-names` lists what could not be resolved, with a
 count each and the reason (`UNKNOWN`: no one answers to it; `AMBIGUOUS`: two do): the
 owners of the Roadmap's rows that resolved to no member, and the names of the

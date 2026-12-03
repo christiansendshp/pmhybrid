@@ -8,16 +8,18 @@ import type { AuditOrigin } from '@prisma/client';
 export const TASKS_WRITTEN_EVENT = 'project.tasks-written';
 
 /**
- * Emitted once a member's removal has committed and their ASIGNADA tasks went back to PENDIENTE: the
- * synchronization writes that into their Roadmap rows (Roadmap BUG-29). An event, not a call, because
- * the synchronization module already depends, through the agents, on the project members'.
+ * Emitted once a member's removal has committed and the open tasks they held are nobody's: the
+ * synchronization writes that into their Roadmap rows (Roadmap BUG-29, GAP-63). An event, not a call,
+ * because the synchronization module already depends, through the agents, on the project members'.
  */
-export const TASKS_RETURNED_TO_BACKLOG_EVENT =
-  'project.tasks-returned-to-backlog';
+export const MEMBER_TASKS_RELEASED_EVENT = 'project.member-tasks-released';
 
-export interface TasksReturnedToBacklogEvent {
+export interface MemberTasksReleasedEvent {
   projectId: string;
-  taskIds: string[];
+  /** The open tasks they held; `returnedToBacklog` marks those that went from ASIGNADA to PENDIENTE. */
+  tasks: { id: string; returnedToBacklog: boolean }[];
+  /** Every name a document may call the removed member by. */
+  formerNames: string[];
   byActorId: string;
   origin: AuditOrigin;
 }

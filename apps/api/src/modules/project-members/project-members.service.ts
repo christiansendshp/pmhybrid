@@ -6,8 +6,8 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TaskStatus, type AuditOrigin } from '@prisma/client';
 import {
-  TASKS_RETURNED_TO_BACKLOG_EVENT,
-  type TasksReturnedToBacklogEvent,
+  MEMBER_TASKS_RELEASED_EVENT,
+  type MemberTasksReleasedEvent,
 } from '../../common/events.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -119,7 +119,17 @@ export class ProjectMembersService {
   ) {
     const existing = await this.prisma.projectMember.findUnique({
       where: { projectId_actorId: { projectId, actorId } },
-      include: { actor: { select: { displayName: true } } },
+      include: {
+        actor: {
+          select: {
+            displayName: true,
+            // The names an agent goes by in the documents (Roadmap TASK-02).
+            agentProfile: {
+              select: { identifiers: { select: { value: true } } },
+            },
+          },
+        },
+      },
     });
     if (!existing) {
       throw new NotFoundException('Not a member of this project');
@@ -127,7 +137,7 @@ export class ProjectMembersService {
     if (!existing.isActive) {
       return existing;
     }
-    const returned: string[] = [];
+    const released: MemberTasksReleasedEvent['tasks'] = [];
     const removed = await this.prisma.$transaction(async (tx) => {
       const member = await tx.projectMember.update({
         where: { id: existing.id },
@@ -198,9 +208,10 @@ export class ProjectMembersService {
             ...statusStamp(task.status, status),
           },
         });
-        if (status !== task.status) {
-          returned.push(task.id);
-        }
+        released.push({
+          id: task.id,
+          returnedToBacklog: status !== task.status,
+        });
         await tx.taskAssignment.updateMany({
           where: { taskId: task.id, unassignedAt: null },
           data: { unassignedAt: new Date() },
@@ -245,14 +256,19 @@ export class ProjectMembersService {
       }
       return member;
     });
-    if (returned.length > 0) {
+    if (released.length > 0) {
       // After the commit: the rows are written from what was saved.
-      await this.events.emitAsync(TASKS_RETURNED_TO_BACKLOG_EVENT, {
+      const { displayName, agentProfile } = existing.actor;
+      await this.events.emitAsync(MEMBER_TASKS_RELEASED_EVENT, {
         projectId,
-        taskIds: returned,
+        tasks: released,
+        formerNames: [
+          displayName,
+          ...(agentProfile?.identifiers.map((item) => item.value) ?? []),
+        ],
         byActorId: requesterActorId,
         origin,
-      } satisfies TasksReturnedToBacklogEvent);
+      } satisfies MemberTasksReleasedEvent);
     }
     return removed;
   }

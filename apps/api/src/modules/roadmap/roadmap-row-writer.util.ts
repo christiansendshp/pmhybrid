@@ -7,7 +7,12 @@ import {
 } from './markdown-table.util.js';
 import { isPauseCell, workflowStatusFor } from './status-vocabulary.util.js';
 import { detectLineEnding } from './line-ending.util.js';
-import { ownerCell, type RoadmapOwner } from './roadmap-owner.util.js';
+import {
+  normalizeOwnerName,
+  ownerCell,
+  ownerNameFromRaw,
+  type RoadmapOwner,
+} from './roadmap-owner.util.js';
 import {
   priorityFromDocument,
   priorityToDocument,
@@ -19,6 +24,7 @@ import {
   extractRoadmapYamlEntriesForWrite,
   looksLikeNewFormatRoadmap,
   mapTaskStatusToNewStatus,
+  ownerFieldsNaming,
   removeRoadmapYamlEntry,
   replaceEntryYamlBlock,
 } from './roadmap-yaml-entry.util.js';
@@ -216,6 +222,64 @@ export function replaceRoadmapOwner(
     Owner: ownerCell(owner, claimedAtIso),
   });
   return written && written.replaced.length > 0 ? written.markdown : null;
+}
+
+/**
+ * Takes somebody who left the project out of the owner of a row or entry
+ * (Roadmap GAP-63): the Owner cell of the tables, or the owner fields of an
+ * entry that name them, under any of `names`. Whoever else it names stays, and
+ * so does everything else. Null when it names none of them: no such row, no
+ * Owner column, or somebody else's.
+ */
+export function removeRoadmapOwner(
+  markdown: string,
+  externalId: string,
+  names: readonly string[],
+  removedAtIso: string,
+): string | null {
+  const theirs = new Set(names.map(normalizeOwnerName));
+  const isTheirs = (name: string) => theirs.has(normalizeOwnerName(name));
+  if (looksLikeNewFormatRoadmap(markdown)) {
+    const entry = extractRoadmapYamlEntriesForWrite(markdown, externalId).find(
+      (candidate) => candidate.id === externalId,
+    );
+    const fields = entry ? ownerFieldsNaming(entry.data, isTheirs) : [];
+    if (!entry || fields.length === 0) {
+      return null;
+    }
+    return replaceEntryYamlBlock(markdown, entry, (doc) => {
+      for (const field of fields) {
+        doc.delete(field);
+      }
+      doc.set('updated_at', removedAtIso);
+    });
+  }
+  const name = ownerNameFromRaw(ownerCellText(markdown, externalId));
+  if (!name || !isTheirs(name)) {
+    return null;
+  }
+  return replaceRoadmapRowCells(markdown, externalId, { Owner: '—' })!.markdown;
+}
+
+/** What the Owner cell of the row matching `externalId` says, if a table with that column holds it. */
+function ownerCellText(
+  markdown: string,
+  externalId: string,
+): string | undefined {
+  const lines = markdown.split(/\r?\n/);
+  for (const range of findAllRoadmapTableRanges(lines)) {
+    const idIndex = range.headers.indexOf('ID');
+    if (idIndex === -1) {
+      continue;
+    }
+    for (let i = range.rowsStart; i < range.rowsEnd; i++) {
+      const cells = splitRow(lines[i].trim());
+      if (cells[idIndex] === externalId) {
+        return cells[range.headers.indexOf('Owner')];
+      }
+    }
+  }
+  return undefined;
 }
 
 /**

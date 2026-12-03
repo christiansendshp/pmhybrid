@@ -445,6 +445,25 @@ export function applyOwnerToEntry(
 }
 
 /**
+ * The fields of an entry that name somebody `isTheirs` recognises as its owner:
+ * `assigned_agent`, `owner`, or both (Roadmap GAP-63).
+ */
+export function ownerFieldsNaming(
+  data: Record<string, unknown>,
+  isTheirs: (name: string) => boolean,
+): ('assigned_agent' | 'owner')[] {
+  const owner = data.owner as { name?: unknown } | null | undefined;
+  const named = {
+    assigned_agent: data.assigned_agent,
+    owner: owner?.name,
+  };
+  return (['assigned_agent', 'owner'] as const).filter((field) => {
+    const name = named[field];
+    return typeof name === 'string' && isTheirs(name);
+  });
+}
+
+/**
  * `owner`/`executor`/`assigned_agent` (schema §11) collapse into the same
  * single owner cell the old format used (`Name@timestamp` for an AI agent,
  * plain name for a human) — the round-trip is lossy in that direction

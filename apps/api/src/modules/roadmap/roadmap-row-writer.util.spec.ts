@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TaskStatus } from '@pmhybrid/shared-types';
 import {
   nameOf,
+  removeRoadmapOwner,
   removeRoadmapRow,
   replaceRoadmapOwner,
   replaceRoadmapRowCells,
@@ -11,6 +12,7 @@ import {
   extractRoadmapYamlEntries,
   roadmapYamlEntryToRow,
 } from './roadmap-yaml-entry.util.js';
+import { SKILL_ROADMAP } from './skill-format.fixtures.js';
 
 const ROADMAP = `# Roadmap
 
@@ -465,6 +467,126 @@ describe('replaceRoadmapOwner (Roadmap GAP-35a)', () => {
         at,
       ),
     ).toBeNull();
+  });
+});
+
+describe('removeRoadmapOwner (Roadmap GAP-63)', () => {
+  const at = '2026-12-03T10:00:00.000Z';
+  const names = ['Claude Sonnet', 'claude'];
+  const owned = (owner: string) =>
+    ROADMAP.replace('| PENDIENTE | — | — |', `| PENDIENTE | ${owner} | — |`);
+  const entryDoc = (lines: string[]) =>
+    [
+      '# Roadmap',
+      '',
+      '## Plan',
+      '',
+      '### T-1 — Entry',
+      '',
+      '```yaml',
+      'id: T-1',
+      'type: TASK',
+      'status: IN_PROGRESS',
+      ...lines,
+      '```',
+      '',
+    ].join('\n');
+  const dataOf = (markdown: string) =>
+    extractRoadmapYamlEntries(markdown).find((e) => e.id === 'T-1')!.data;
+
+  it.each([
+    ['the bare name', 'Claude Sonnet'],
+    ['a name the agent also goes by, with its claim time', `claude@${at}`],
+    ['the name spelt with other case and spacing', 'CLAUDE   sonnet'],
+  ])('empties the Owner cell that holds %s', (_label, owner) => {
+    const updated = removeRoadmapOwner(owned(owner), 'PMH-1', names, at);
+
+    expect(updated).toBe(owned('—'));
+  });
+
+  it('changes only the owned row of a skill table', () => {
+    const updated = removeRoadmapOwner(SKILL_ROADMAP, 'F01-E01-T01', names, at);
+
+    expect(updated).toBe(
+      SKILL_ROADMAP.replace(
+        '| IN_PROGRESS | claude@2026-09-21T10:00:00Z |',
+        '| IN_PROGRESS | — |',
+      ),
+    );
+  });
+
+  it.each([
+    ['somebody else', owned('codex')],
+    ['nobody', owned('—')],
+  ])('writes nothing into a row that names %s', (_label, markdown) => {
+    expect(removeRoadmapOwner(markdown, 'PMH-1', names, at)).toBeNull();
+  });
+
+  it.each([
+    ['a table with no Owner column', 'PMH-2'],
+    ['no table', 'NOPE'],
+  ])('writes nothing for a row of %s', (_label, id) => {
+    expect(removeRoadmapOwner(owned('claude'), id, names, at)).toBeNull();
+  });
+
+  it('takes an agent out of an entry, leaving who is accountable and the kind of executor', () => {
+    const markdown = entryDoc([
+      'executor: AI',
+      'assigned_agent: claude',
+      'owner:',
+      '  type: HUMAN',
+      '  name: Cristian',
+    ]);
+
+    const data = dataOf(removeRoadmapOwner(markdown, 'T-1', names, at)!);
+
+    expect(data).toEqual({
+      id: 'T-1',
+      type: 'TASK',
+      status: 'IN_PROGRESS',
+      executor: 'AI',
+      owner: { type: 'HUMAN', name: 'Cristian' },
+      updated_at: at,
+    });
+  });
+
+  it('takes a person out of an entry that names them as owner', () => {
+    const markdown = entryDoc([
+      'executor: HUMAN',
+      'owner:',
+      '  type: HUMAN',
+      '  name: Ana García',
+    ]);
+
+    const data = dataOf(
+      removeRoadmapOwner(markdown, 'T-1', ['Ana García'], at)!,
+    );
+
+    expect(data.owner).toBeUndefined();
+  });
+
+  it('takes them out of both fields when both name them', () => {
+    const markdown = entryDoc([
+      'executor: AI',
+      'assigned_agent: claude',
+      'owner:',
+      '  type: AI',
+      '  name: Claude Sonnet',
+    ]);
+
+    const row = roadmapYamlEntryToRow(
+      extractRoadmapYamlEntries(
+        removeRoadmapOwner(markdown, 'T-1', names, at)!,
+      )[0],
+    );
+
+    expect(row.ownerName).toBeUndefined();
+  });
+
+  it('writes nothing into an entry that names somebody else', () => {
+    const markdown = entryDoc(['executor: AI', 'assigned_agent: codex']);
+
+    expect(removeRoadmapOwner(markdown, 'T-1', names, at)).toBeNull();
   });
 });
 

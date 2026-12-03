@@ -337,9 +337,11 @@ someone who cannot act on it:
   for someone to pick it up. Finished work stays credited to who did it.
 - **Unassign, not refuse.** Refusing the removal until every task is reassigned
   would make off-boarding impossible while a locked `EN_DESARROLLO` task is open,
-  since only `task.reassign.locked` can move it. The Roadmap document keeps naming
-  the person in its owner field; sync cannot resolve that name to a member any
-  more, so it leaves the assignee empty rather than assigning it back.
+  since only `task.reassign.locked` can move it.
+- **Their name leaves the Roadmap.** Once the removal commits, the owner of each
+  of those rows stops naming them (Roadmap GAP-63, ADR-034;
+  `docs/synchronization.md` "Owner and assignee"). The Agentslog is not
+  rewritten, and a document that cannot be written does not undo the removal.
 - **A removed project lead stops being the lead** (an audited `UPDATE` of the
   project); the project has none until one is set.
 

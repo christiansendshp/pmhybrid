@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 251
-- Latest verification: `check, lint, build, unit 1094+891, API e2e 776 and full UI suite 95 pass, 2 skipped` (2026-12-03)
+- Verified capabilities: 252
+- Latest verification: `check, lint, build, unit 1106+891 and API e2e 785 green; the removal tests failed before the fix` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -266,3 +266,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-26 | A manual sync takes task.write, in the route and the header button (ADR-032) | check, lint, build, unit 1094+876, API e2e 775 and full UI suite 95 pass, 2 skipped | log:BUG-26 | 2026-12-03 |
 | BUG-31 | Relinks of the ledger's agent names run one at a time | check, lint, build, unit 1094+876 and API e2e 776 green; the race test failed before the lock | log:BUG-31 | 2026-12-03 |
 | BUG-23 | Where the project requires a reviewer, dropping a card on QA asks who reviews it before sending (ADR-033). The UI step that asserted the board's refusal now asserts the dialog, cancelling and the task page | check, lint, build, unit 1094+891, API e2e 776 and full UI suite 95 pass, 2 skipped | log:BUG-23 | 2026-12-03 |
+| GAP-63 | Removing a member takes their name out of the Roadmap rows of the open tasks they held, in the tables, skill tables and YAML entries (ADR-034) | check, lint, build, unit 1106+891 and API e2e 785 green; the removal tests failed before the fix | log:GAP-63 | 2026-12-03 |

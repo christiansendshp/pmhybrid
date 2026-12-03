@@ -9,9 +9,9 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { DocumentKind, Prisma, TaskStatus } from '@prisma/client';
 import type { AuditOrigin, Task, TaskDependency } from '@prisma/client';
 import {
-  TASKS_RETURNED_TO_BACKLOG_EVENT,
+  MEMBER_TASKS_RELEASED_EVENT,
   TASKS_WRITTEN_EVENT,
-  type TasksReturnedToBacklogEvent,
+  type MemberTasksReleasedEvent,
 } from '../../common/events.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -36,6 +36,7 @@ import {
   type RoadmapOwner,
 } from '../roadmap/roadmap-owner.util.js';
 import {
+  removeRoadmapOwner,
   removeRoadmapRow,
   replaceRoadmapOwner,
   replaceRoadmapRowCells,
@@ -74,6 +75,8 @@ export interface RoadmapFieldEdit {
   acceptanceCriteria?: string | null;
   /** Display name of the assignee before the edit, or null if there was none (Roadmap GAP-35a). */
   assignee?: string | null;
+  /** The names of a removed member who held the task: they are taken out of its owner (Roadmap GAP-63). */
+  releasedBy?: string[];
   /** The status before a move that adds no ledger entry: an assignment, a move into the backlog, a member's removal (Roadmap BUG-29). */
   status?: TaskStatus;
   /** Written only into a YAML entry, the one format with such a field (Roadmap GAP-35c). */
@@ -989,6 +992,21 @@ export class WriteBackService {
       }
     }
 
+    // A removed member (Roadmap GAP-63): their name leaves the owner, and nobody else's does, so a
+    // document that already gave the task to somebody else needs no drift rule.
+    if (previous.releasedBy && !task.assigneeActorId) {
+      const withoutThem = removeRoadmapOwner(
+        updatedMarkdown,
+        externalId,
+        previous.releasedBy,
+        new Date().toISOString(),
+      );
+      if (withoutThem !== null) {
+        updatedMarkdown = withoutThem;
+        writtenFields.push('assignee');
+      }
+    }
+
     if (writtenFields.length === 0) {
       if (deferred.length > 0) {
         await this.audit.record(
@@ -1078,15 +1096,21 @@ export class WriteBackService {
     return result;
   }
 
-  /** A removed member's tasks went back to PENDIENTE: their rows say it too (Roadmap BUG-29). */
-  @OnEvent(TASKS_RETURNED_TO_BACKLOG_EVENT)
-  async recordReturnToBacklog(event: TasksReturnedToBacklogEvent) {
-    for (const taskId of event.taskIds) {
+  /**
+   * A removed member's open tasks are nobody's: their rows stop naming them (Roadmap GAP-63), and
+   * those that went back to PENDIENTE say that too (Roadmap BUG-29).
+   */
+  @OnEvent(MEMBER_TASKS_RELEASED_EVENT)
+  async recordRelease(event: MemberTasksReleasedEvent) {
+    for (const task of event.tasks) {
       try {
         await this.recordFieldEdit(
           event.projectId,
-          taskId,
-          { status: TaskStatus.ASIGNADA },
+          task.id,
+          {
+            releasedBy: event.formerNames,
+            ...(task.returnedToBacklog ? { status: TaskStatus.ASIGNADA } : {}),
+          },
           event.byActorId,
           undefined,
           event.origin,
@@ -1094,7 +1118,7 @@ export class WriteBackService {
       } catch (error) {
         // The removal stands: a document that cannot be written must not keep somebody in a project.
         this.logger.error(
-          `Task ${taskId} went back to the backlog but its Roadmap row could not be written: ${String(error)}`,
+          `Task ${task.id} was released but its Roadmap row could not be written: ${String(error)}`,
         );
       }
     }

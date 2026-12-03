@@ -67,7 +67,6 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| GAP-63 | Removed member stays as owner in the Roadmap | P3 | — | Removing a member unassigns their open tasks in PM Hub, but their name stays in the Owner cell or entry of those rows (found while fixing BUG-29), so an agent reading the document still sees them holding the work. Acceptance check: after a removal the rows of the tasks they held no longer name them, in the three formats, and a later sync raises no conflict. | TODO | — | — | — |
 
 ## Out of scope
 
