@@ -1,5 +1,5 @@
 import { actorKindLabel } from './actor-kind.js';
-import { isBlocked } from './board.js';
+import { type BoardLane, isBlocked } from './board.js';
 import type { ProjectHierarchy } from './hierarchy.service.js';
 import { label } from './labels.js';
 import { slug } from './report.js';
@@ -97,11 +97,12 @@ export function tasksFileName(projectName: string, now: Date, timeZone?: string)
   return `tareas-${slug(projectName)}-${today}.csv`;
 }
 
-/** The board's cards as its columns are read, left to right, each column keeping the order it shows. */
-export function inColumnOrder(cards: readonly TaskCard[]): TaskCard[] {
-  return [...cards].sort(
-    (a, b) => KANBAN_STATUSES.indexOf(a.status) - KANBAN_STATUSES.indexOf(b.status),
-  );
+/**
+ * The board's cards as it is read: lane by lane from the top, each lane column by column from left to
+ * right, each column keeping the order it shows. A board without grouping is a single lane.
+ */
+export function asTheBoardReads(lanes: readonly BoardLane[]): TaskCard[] {
+  return lanes.flatMap((lane) => KANBAN_STATUSES.flatMap((status) => lane.columns[status]));
 }
 
 /**

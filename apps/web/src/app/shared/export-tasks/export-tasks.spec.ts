@@ -1,7 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BoardFilters, NO_FILTERS } from '../../core/board.js';
+import { BoardFilters, NO_FILTERS, groupCards } from '../../core/board.js';
 import { DEFAULT_LIST, ListState } from '../../core/board-query.js';
 import { EMPTY_HIERARCHY } from '../../core/hierarchy.service.js';
 import { TaskCard, TaskTablePage, TasksService } from '../../core/tasks.service.js';
@@ -46,7 +46,7 @@ const pageOf = (cards: TaskCard[], total: number): TaskTablePage => ({
     [filters]="filters()"
     [list]="list()"
     [hierarchy]="hierarchy"
-    [cards]="cards()"
+    [lanes]="lanes()"
     [listTotal]="listTotal()"
   />`,
 })
@@ -57,6 +57,8 @@ class Host {
   readonly cards = signal<TaskCard[]>([]);
   readonly listTotal = signal(0);
   readonly hierarchy = EMPTY_HIERARCHY;
+  /** An ungrouped board of these cards. */
+  readonly lanes = computed(() => groupCards(this.cards(), 'none', this.hierarchy));
 }
 
 describe('ExportTasks (Roadmap TASK-53)', () => {

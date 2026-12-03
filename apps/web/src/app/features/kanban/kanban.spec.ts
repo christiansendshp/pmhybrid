@@ -1572,7 +1572,8 @@ describe('Kanban (brief §15)', () => {
       expect(exportButton(harness.routeNativeElement!)?.disabled).toBe(false);
     });
 
-    it('exports every task the filters keep, those a column has folded away past its cap too', async () => {
+    /** Presses "Exportar CSV" and says the first column of each row of the file, without the header. */
+    async function exportedIds(root: HTMLElement) {
       const files: Blob[] = [];
       Object.defineProperty(URL, 'createObjectURL', {
         value: (blob: Blob) => (files.push(blob), 'blob:tasks'),
@@ -1580,6 +1581,15 @@ describe('Kanban (brief §15)', () => {
       });
       Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
       vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+      exportButton(root)!.click();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const rows = (await files[0].text()).trim().split('\r\n').slice(1);
+      return rows.map((row) => row.split(';')[0]);
+    }
+
+    it('exports every task the filters keep, those a column has folded away past its cap too', async () => {
       const done = Array.from({ length: COLUMN_CAP + 3 }, (_, index) =>
         inColumn(`D-${index}`, 'TERMINADA'),
       );
@@ -1589,11 +1599,36 @@ describe('Kanban (brief §15)', () => {
         '/projects/p1/kanban?status=TERMINADA',
       );
 
-      exportButton(harness.routeNativeElement!)!.click();
-      await new Promise((resolve) => setTimeout(resolve));
+      expect(await exportedIds(harness.routeNativeElement!)).toEqual(
+        done.map((task) => task.externalId),
+      );
+    });
 
-      const rows = (await files[0].text()).trim().split('\r\n').slice(1);
-      expect(rows.map((row) => row.split(';')[0])).toEqual(done.map((task) => task.externalId));
+    it('writes a grouped board lane by lane, as it is drawn (Roadmap BUG-34)', async () => {
+      const heldBy = (externalId: string, status: TaskCard['status'], name: string) =>
+        card({
+          id: externalId,
+          externalId,
+          status,
+          assigneeActorId: name,
+          assignee: { id: name, displayName: name, kind: 'HUMAN', model: null },
+        });
+      const { harness } = await render(
+        [
+          heldBy('Z-1', 'PENDIENTE', 'Zed'),
+          heldBy('A-2', 'TERMINADA', 'Ana'),
+          heldBy('A-1', 'PENDIENTE', 'Ana'),
+        ],
+        ['task.write'],
+        '/projects/p1/kanban?group=assignee',
+      );
+      const root = harness.routeNativeElement!;
+      const drawn = textsOf(root, '.card__id');
+
+      expect([drawn, await exportedIds(root)]).toEqual([
+        ['A-1', 'A-2', 'Z-1'],
+        ['A-1', 'A-2', 'Z-1'],
+      ]);
     });
   });
 

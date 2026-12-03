@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 255
-- Latest verification: `check, lint, typecheck, build, unit 1106+892 and API e2e 785 green; the new test failed before the change` (2026-12-03)
+- Verified capabilities: 256
+- Latest verification: `New grouped specs (task-export, kanban; the kanban one failed before the fix); VALIDAR green: unit api 1106 + web 894, e2e 785` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -270,3 +270,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-65 | pnpm typecheck type-checks what the builds leave out (API tests, seed and scripts, web specs, UI and accessibility suites) and runs in CI; the 92 type errors it found in the API tests are fixed (ADR-035) | check, lint, typecheck, build, unit 1106+891 and API e2e 785 green; tsc over apps/api reported 92 errors before | log:GAP-65 | 2026-12-03 |
 | BUG-32 | The My Projects subtitle says whose projects are listed and in what order, without promising all of them while some are folded away | check, lint, typecheck, build, unit 1106+892 and API e2e 785 green; the new test failed with the old subtitle | log:BUG-32 | 2026-12-03 |
 | BUG-33 | Showing the rest of My Projects moves the keyboard to the first project that appeared; folding them leaves it on the button. The GAP-60 test that held focus on the button while expanding was replaced as obsolete | check, lint, typecheck, build, unit 1106+892 and API e2e 785 green; the new test failed before the change | log:BUG-33 | 2026-12-03 |
+| BUG-34 | A grouped board is exported lane by lane as drawn, column by column inside each; ungrouped unchanged | New grouped specs (task-export, kanban; the kanban one failed before the fix); VALIDAR green: unit api 1106 + web 894, e2e 785 | log:BUG-34 | 2026-12-03 |

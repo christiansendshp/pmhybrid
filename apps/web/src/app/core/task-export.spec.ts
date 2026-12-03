@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ProjectHierarchy } from './hierarchy.service.js';
+import { groupCards } from './board.js';
+import { EMPTY_HIERARCHY, type ProjectHierarchy } from './hierarchy.service.js';
 import {
   EXPORT_PAGE_SIZE,
+  asTheBoardReads,
   csvField,
   everyTableTask,
-  inColumnOrder,
   tasksCsv,
   tasksFileName,
 } from './task-export.js';
@@ -162,12 +163,28 @@ describe('the tasks as a CSV file (Roadmap TASK-53)', () => {
       card({ id: 'review-2', status: 'QA' }),
     ];
 
-    expect(inColumnOrder(cards).map((task) => task.id)).toEqual([
-      'pending',
-      'review-1',
-      'review-2',
-      'done',
-    ]);
+    expect(asTheBoardReads(groupCards(cards, 'none', EMPTY_HIERARCHY)).map(({ id }) => id)).toEqual(
+      ['pending', 'review-1', 'review-2', 'done'],
+    );
+  });
+
+  it('reads a grouped board lane by lane, column by column inside each (Roadmap BUG-34)', () => {
+    const heldBy = (id: string, status: TaskCard['status'], name: string | null) =>
+      card({
+        id,
+        status,
+        assignee: name ? { id: name, displayName: name, kind: 'HUMAN', model: null } : null,
+      });
+    const cards = [
+      heldBy('zed-pending', 'PENDIENTE', 'Zed'),
+      heldBy('ana-done', 'TERMINADA', 'Ana'),
+      heldBy('nobody-pending', 'PENDIENTE', null),
+      heldBy('ana-pending', 'PENDIENTE', 'Ana'),
+    ];
+
+    expect(
+      asTheBoardReads(groupCards(cards, 'assignee', EMPTY_HIERARCHY)).map(({ id }) => id),
+    ).toEqual(['ana-pending', 'ana-done', 'zed-pending', 'nobody-pending']);
   });
 });
 

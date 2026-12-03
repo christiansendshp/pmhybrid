@@ -96,7 +96,8 @@ looks the same, so the next view is not narrowed by it.
 as `tareas-<project>-<day>.csv`. It only reads, so any member who sees the project may use it.
 
 - From the **board**: every card the filters keep, column by column from left to right and in the order
-  each column shows, the cards folded away past the cap of a column included.
+  each column shows, the cards folded away past the cap of a column included. A board grouped in lanes is
+  written lane by lane from the top, as it is drawn, and column by column inside each (Roadmap BUG-34).
 - From the **list**: every page, not only the one on screen, in the order of the list (read in pages of
   500 from `GET /projects/:id/task-table`).
 

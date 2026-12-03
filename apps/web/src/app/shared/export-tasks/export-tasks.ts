@@ -1,19 +1,24 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { BoardFilters } from '../../core/board.js';
+import { BoardFilters, type BoardLane } from '../../core/board.js';
 import { ListState, filtersToTableQuery } from '../../core/board-query.js';
 import type { ProjectHierarchy } from '../../core/hierarchy.service.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { ProjectContext } from '../../core/project-context.js';
-import { everyTableTask, inColumnOrder, tasksCsv, tasksFileName } from '../../core/task-export.js';
+import {
+  asTheBoardReads,
+  everyTableTask,
+  tasksCsv,
+  tasksFileName,
+} from '../../core/task-export.js';
 import { TaskCard, TasksService } from '../../core/tasks.service.js';
 
 /**
  * Downloads the tasks of a view as CSV (Roadmap TASK-53): what the filters keep, and nothing else. The
- * board hands over the cards it holds, written column by column; the list holds only a page, so every
- * page is read again, with its filters and in its order. Reading is all it does, so it asks for no
- * permission beyond seeing the project.
+ * board hands over the lanes it draws, written as they are read (Roadmap BUG-34); the list holds only a
+ * page, so every page is read again, with its filters and in its order. Reading is all it does, so it
+ * asks for no permission beyond seeing the project.
  */
 @Component({
   selector: 'app-export-tasks',
@@ -66,13 +71,15 @@ export class ExportTasks {
   readonly filters = input.required<BoardFilters>();
   readonly list = input.required<ListState>();
   readonly hierarchy = input.required<ProjectHierarchy>();
-  /** The cards the board's filters keep, all of them, whatever a column has folded away. */
-  readonly cards = input<readonly TaskCard[]>([]);
+  /** The board's lanes, with every card its filters keep, whatever a column has folded away. */
+  readonly lanes = input<readonly BoardLane[]>([]);
   /** How many tasks the list's filters keep, on all its pages. */
   readonly listTotal = input(0);
 
   readonly count = computed(() =>
-    this.source() === 'list' ? this.listTotal() : this.cards().length,
+    this.source() === 'list'
+      ? this.listTotal()
+      : this.lanes().reduce((total, lane) => total + lane.count, 0),
   );
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -85,7 +92,7 @@ export class ExportTasks {
     this.error.set(null);
     try {
       const cards =
-        this.source() === 'list' ? await this.everyListed() : inColumnOrder(this.cards());
+        this.source() === 'list' ? await this.everyListed() : asTheBoardReads(this.lanes());
       this.download(tasksCsv(cards, this.hierarchy()));
     } catch (error) {
       this.error.set(describeHttpError(error, 'No se pudieron exportar las tareas.'));
