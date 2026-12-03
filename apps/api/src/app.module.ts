@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { CommonModule } from './common/common.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { ApiKeyThrottlerGuard } from './common/guards/api-key-throttler.guard.js';
+import { parseRateLimit } from './config/rate-limit.js';
 
 import { AuthModule } from './modules/auth/auth.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -44,7 +45,20 @@ import { TitleNormalizationModule } from './modules/title-normalization/title-no
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    // Per route and client. Read when the application boots, from the environment
+    // `validateEnv` has already checked (Roadmap GAP-56, ADR-028).
+    ThrottlerModule.forRootAsync({
+      imports: [],
+      useFactory: () => [
+        {
+          ttl: 60000,
+          limit: parseRateLimit(
+            process.env.RATE_LIMIT_PER_MINUTE,
+            process.env.NODE_ENV?.toLowerCase() === 'production',
+          ),
+        },
+      ],
+    }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     PrismaModule,

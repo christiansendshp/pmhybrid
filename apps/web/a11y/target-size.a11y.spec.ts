@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { SEEDED_BOARD } from './seeded-board';
 
 /**
  * Every button and link is at least 24 by 24 CSS pixels (WCAG 2.5.8, the
@@ -12,20 +13,20 @@ const routes = [
   '/team',
   '/roles',
   '/settings',
-  '/projects/pmhybrid-self/kanban',
-  '/projects/pmhybrid-self/list',
-  '/projects/pmhybrid-self/review',
-  '/projects/pmhybrid-self/agents',
-  '/projects/pmhybrid-self/dependencies',
-  '/projects/pmhybrid-self/timeline',
-  '/projects/pmhybrid-self/progress',
-  '/projects/pmhybrid-self/pace',
-  '/projects/pmhybrid-self/risks',
-  '/projects/pmhybrid-self/report',
+  `/projects/${SEEDED_BOARD.id}/kanban`,
+  `/projects/${SEEDED_BOARD.id}/list`,
+  `/projects/${SEEDED_BOARD.id}/review`,
+  `/projects/${SEEDED_BOARD.id}/agents`,
+  `/projects/${SEEDED_BOARD.id}/dependencies`,
+  `/projects/${SEEDED_BOARD.id}/timeline`,
+  `/projects/${SEEDED_BOARD.id}/progress`,
+  `/projects/${SEEDED_BOARD.id}/pace`,
+  `/projects/${SEEDED_BOARD.id}/risks`,
+  `/projects/${SEEDED_BOARD.id}/report`,
   '/projects/pmhybrid-self/documents',
-  '/projects/pmhybrid-self/conflicts',
-  '/projects/pmhybrid-self/audit',
-  '/projects/pmhybrid-self/settings',
+  `/projects/${SEEDED_BOARD.id}/conflicts`,
+  `/projects/${SEEDED_BOARD.id}/audit`,
+  `/projects/${SEEDED_BOARD.id}/settings`,
 ];
 
 for (const route of routes) {
@@ -62,7 +63,7 @@ for (const route of routes) {
 test('a select says what it is for, not only what it shows (audit log, task detail)', async ({
   page,
 }) => {
-  await page.goto('/projects/pmhybrid-self/audit');
+  await page.goto(`/projects/${SEEDED_BOARD.id}/audit`);
   await expect(page.getByRole('combobox', { name: 'Filtrar por origen' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Filtrar por entidad' })).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { SEEDED_BOARD } from './seeded-board';
 
 /**
  * The layout on a phone (Roadmap UX-02a): no route makes the page itself scroll
@@ -13,20 +14,20 @@ const routes: { name: string; url: string }[] = [
   { name: 'team', url: '/team' },
   { name: 'roles', url: '/roles' },
   { name: 'application settings', url: '/settings' },
-  { name: 'project (kanban)', url: '/projects/pmhybrid-self/kanban' },
-  { name: 'task list', url: '/projects/pmhybrid-self/list' },
-  { name: 'review queue', url: '/projects/pmhybrid-self/review' },
-  { name: 'view by agent', url: '/projects/pmhybrid-self/agents' },
-  { name: 'dependencies', url: '/projects/pmhybrid-self/dependencies' },
-  { name: 'timeline', url: '/projects/pmhybrid-self/timeline' },
-  { name: 'progress', url: '/projects/pmhybrid-self/progress' },
-  { name: 'pace', url: '/projects/pmhybrid-self/pace' },
-  { name: 'risks', url: '/projects/pmhybrid-self/risks' },
-  { name: 'report', url: '/projects/pmhybrid-self/report' },
+  { name: 'project (kanban)', url: `/projects/${SEEDED_BOARD.id}/kanban` },
+  { name: 'task list', url: `/projects/${SEEDED_BOARD.id}/list` },
+  { name: 'review queue', url: `/projects/${SEEDED_BOARD.id}/review` },
+  { name: 'view by agent', url: `/projects/${SEEDED_BOARD.id}/agents` },
+  { name: 'dependencies', url: `/projects/${SEEDED_BOARD.id}/dependencies` },
+  { name: 'timeline', url: `/projects/${SEEDED_BOARD.id}/timeline` },
+  { name: 'progress', url: `/projects/${SEEDED_BOARD.id}/progress` },
+  { name: 'pace', url: `/projects/${SEEDED_BOARD.id}/pace` },
+  { name: 'risks', url: `/projects/${SEEDED_BOARD.id}/risks` },
+  { name: 'report', url: `/projects/${SEEDED_BOARD.id}/report` },
   { name: 'documents', url: '/projects/pmhybrid-self/documents' },
-  { name: 'conflicts', url: '/projects/pmhybrid-self/conflicts' },
-  { name: 'audit', url: '/projects/pmhybrid-self/audit' },
-  { name: 'project settings', url: '/projects/pmhybrid-self/settings' },
+  { name: 'conflicts', url: `/projects/${SEEDED_BOARD.id}/conflicts` },
+  { name: 'audit', url: `/projects/${SEEDED_BOARD.id}/audit` },
+  { name: 'project settings', url: `/projects/${SEEDED_BOARD.id}/settings` },
 ];
 
 for (const width of [360, 390]) {
@@ -61,7 +62,7 @@ for (const width of [360, 390]) {
     test('the board starts near the top, with its filters folded and its columns stacked (Roadmap UX-02b)', async ({
       page,
     }) => {
-      await page.goto('/projects/pmhybrid-self/kanban');
+      await page.goto(`/projects/${SEEDED_BOARD.id}/kanban`);
       await page.waitForLoadState('networkidle');
 
       // The members and the filters are one line each until they are asked for.
@@ -79,11 +80,31 @@ for (const width of [360, 390]) {
       expect(first!.y).toBeLessThan(700);
     });
 
+    test('the views of the board are one row (Roadmap GAP-56)', async ({ page }) => {
+      await page.goto(`/projects/${SEEDED_BOARD.id}/kanban`);
+      await page.waitForLoadState('networkidle');
+
+      const row = await page.locator('.board-views__list').boundingBox();
+
+      expect(row!.height).toBeLessThan(56);
+    });
+
+    test('the row of views shows the one being looked at (Roadmap GAP-56)', async ({ page }) => {
+      await page.goto(`/projects/${SEEDED_BOARD.id}/timeline`);
+
+      const views = page.getByRole('navigation', { name: 'Vistas del tablero' });
+
+      await expect(views.getByRole('link', { name: 'Línea de tiempo' })).toBeInViewport({ ratio: 1 });
+    });
+
     test('no column shows more cards than its cap, and offers the rest (Roadmap UX-02b)', async ({
       page,
     }) => {
-      await page.goto('/projects/pmhybrid-self/kanban');
+      await page.goto(`/projects/${SEEDED_BOARD.id}/kanban`);
       await page.waitForLoadState('networkidle');
+
+      // With no card at all, no column could be over its cap.
+      await expect(page.locator('.card').first()).toBeVisible();
 
       const counts = await page
         .locator('.column__cards')

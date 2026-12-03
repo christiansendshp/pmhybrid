@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import type { Params } from '@angular/router';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ScrollCue, showWhenActive } from '../scroll-cue';
 
 /** A way to look at the tasks of a project (Roadmap TASK-17): the path of its route, and its name. */
 export interface BoardViewLink {
@@ -30,18 +31,20 @@ export const BOARD_VIEWS: readonly BoardViewLink[] = [
  */
 @Component({
   selector: 'app-board-views',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, ScrollCue],
   template: `
     <nav class="board-views" aria-label="Vistas del tablero">
-      <ul class="board-views__list">
+      <ul class="board-views__list" appScrollCue>
         @for (view of views; track view.path) {
           <li>
             <a
+              #viewLink
               class="board-views__link"
               [routerLink]="['..', view.path]"
               [queryParams]="params()"
               routerLinkActive="board-views__link--active"
               ariaCurrentWhenActive="page"
+              (isActiveChange)="showWhenActive($event, viewLink)"
               >{{ view.label }}</a
             >
           </li>
@@ -58,6 +61,7 @@ export const BOARD_VIEWS: readonly BoardViewLink[] = [
 })
 export class BoardViews {
   readonly views = BOARD_VIEWS;
+  readonly showWhenActive = showWhenActive;
 
   /** The filters to carry to the next view, as the query of the address. */
   readonly params = input<Params>({});

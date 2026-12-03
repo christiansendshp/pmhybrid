@@ -163,6 +163,9 @@ for a machine that something else is using (VALIDAR shares it with the other pro
   because `angular.json` sets `runnerConfig: true`. The builder looks for that exact name (`vitest-base.config.*`): a
   file called `vitest.config.ts` is ignored without a word, so a test longer than 5 s still fails.
 - **api unit:** Vitest's 5 s default; no timeout there has been recorded.
+- **web a11y:** `expect.timeout` 15 s in `apps/web/playwright.config.a11y.mts` (30 s for a whole test). On
+  2026-12-03, against a database left by the e2e run, a page whose requests all answered 200 was judged late at 5 s:
+  single requests took up to 1.7 s while the other worker read the dashboard (GAP-56).
 - **A wait inside a test** (`onceMessage` of `realtime.e2e-spec.ts`) starts its clock when the test starts to wait,
   not when it starts to listen: the listener is registered before the requests that cause the event, so the event is
   not missed, and those requests do not spend the wait (GAP-49: on a busy machine two `POST /sync` used the 5 s and
@@ -172,6 +175,25 @@ Measured on 2026-11-04, the day `app.routes.spec.ts` timed out at 5.6 s under lo
 (778 tests) and 109 to 137 s with one CPU burner per core (`node -e 'for(;;){}'`, 20 of them), and passed three times
 in a row in that state. Keep the margin when you add a slow spec; raise it only with a measure like this one, and
 never to hide a test that is slow on a quiet machine.
+
+## Browser accessibility suite: what it may count on (Roadmap GAP-56)
+
+CI runs `pnpm test:a11y` after the e2e step, on the same database: a seeded one that the e2e run has filled with
+hundreds of throwaway projects, some with titles of 300 characters and no space. A developer's database is something
+else again. So a spec counts only on this:
+
+- **A board with tasks is the seeded demo project** (`a11y/seeded-board.ts`). The seed creates `pmhybrid-self`
+  without a single task; they appear only when it is synchronized, which CI never does, and then they are whatever
+  the Roadmap of the day says. Its documents view is the one thing specs read from it: those are the files of the
+  checkout.
+- **A case that needs a certain value makes it**, by rewriting the answer of the API (`a11y/long-titles.a11y.spec.ts`),
+  instead of hoping the database holds it.
+- **A failure that only the filled database shows is a real one**: a long title that widens a page is fixed in the
+  page, not by cleaning the data.
+- **The API it starts takes more requests a minute** (`RATE_LIMIT_PER_MINUTE` in `playwright.config.a11y.mts`,
+  ADR-028): at the default of 100 for each route, a fast run is answered 429 and project pages fall back to the list
+  of projects. Locally the suite reuses an API already running on port 3000, which keeps its own limit and its own
+  database: start none, or expect that.
 
 ## CI
 

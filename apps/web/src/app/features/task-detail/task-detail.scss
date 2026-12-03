@@ -1,3 +1,9 @@
+// A title, or any text of a person or a document, can be one long word: it wraps instead of widening
+// the page (Roadmap GAP-56). Everything on this page inherits it.
+:host {
+  overflow-wrap: anywhere;
+}
+
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;

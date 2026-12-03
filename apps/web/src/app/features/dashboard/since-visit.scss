@@ -27,6 +27,8 @@
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-medium);
   background: var(--mat-sys-surface-container-low);
+  // A name or a title can be one long word: it wraps instead of widening the page (Roadmap GAP-56).
+  overflow-wrap: anywhere;
 }
 
 .since-visit__project-head {
@@ -61,6 +63,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
+}
+
+// A link on its own, not one inside a sentence: a target of 24px (WCAG 2.5.8, Roadmap GAP-56).
+.since-visit__line > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
 }
 
 // What needs a person is said first and its edge says it again; the sentence is what says it.

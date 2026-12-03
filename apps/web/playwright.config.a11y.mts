@@ -26,6 +26,9 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 30_000,
+  // A page of a filled database on a busy machine takes more than the default 5 s: single requests were
+  // measured at 1.7 s while the other worker read the dashboard (Roadmap GAP-56, docs/testing.md).
+  expect: { timeout: 15_000 },
   use: {
     baseURL: 'http://localhost:4200',
     trace: 'retain-on-failure',
@@ -45,6 +48,11 @@ export default defineConfig({
       url: 'http://localhost:3000/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      // The suite opens pages far faster than a person, and each route takes 100
+      // requests a minute by default: past that the API answers 429 and a page
+      // falls back to the list of projects (Roadmap GAP-56, ADR-028). An API
+      // that was already running keeps the limit it was started with.
+      env: { RATE_LIMIT_PER_MINUTE: '10000' },
     },
     {
       command: 'pnpm --filter web dev',

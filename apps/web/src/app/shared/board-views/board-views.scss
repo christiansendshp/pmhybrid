@@ -38,3 +38,18 @@
 .board-views__note {
   margin: var(--space-2) 0 0;
 }
+
+// On a phone seven views wrapped onto three lines and pushed the board off the first screen: they are
+// one row that scrolls sideways, as the project's sections are (Roadmap GAP-56).
+@media (max-width: 720px) {
+  .board-views__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    // Room for the focus ring, which a scrolling box would cut.
+    padding: var(--space-1);
+
+    li {
+      flex: none;
+    }
+  }
+}

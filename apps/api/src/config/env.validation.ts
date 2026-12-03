@@ -1,4 +1,5 @@
 import { homedir } from 'node:os';
+import { parseRateLimit } from './rate-limit.js';
 import { weakJwtSecretReason } from './secret-strength.js';
 
 export interface EnvConfig {
@@ -25,6 +26,8 @@ export interface EnvConfig {
   GITHUB_TOKEN: string;
   /** HMAC secret for verifying `/webhooks/github` deliveries (Roadmap GAP-29); empty disables the endpoint. */
   GITHUB_WEBHOOK_SECRET: string;
+  /** Requests one client may make to one route in a minute (Roadmap GAP-56); production may only lower the default. */
+  RATE_LIMIT_PER_MINUTE: number;
 }
 
 const DEFAULT_REVISION_RETENTION = 200;
@@ -73,12 +76,17 @@ export function validateEnv(
   // The secret signs every token. In production a weak one stops the start;
   // elsewhere it only warns (in main.ts), so a laptop, CI and the e2e suite
   // keep working with a placeholder (Roadmap SECURITY-04a).
+  const production = raw.NODE_ENV?.toLowerCase() === 'production';
   const weakSecret = weakJwtSecretReason(raw.JWT_SECRET!);
-  if (weakSecret && raw.NODE_ENV?.toLowerCase() === 'production') {
+  if (weakSecret && production) {
     throw new Error(`JWT_SECRET is too weak for production: ${weakSecret}`);
   }
 
   return {
+    RATE_LIMIT_PER_MINUTE: parseRateLimit(
+      raw.RATE_LIMIT_PER_MINUTE,
+      production,
+    ),
     DATABASE_URL: raw.DATABASE_URL!,
     JWT_SECRET: raw.JWT_SECRET!,
     JWT_EXPIRES_IN: raw.JWT_EXPIRES_IN ?? '15m',

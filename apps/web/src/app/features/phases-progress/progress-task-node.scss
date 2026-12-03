@@ -18,11 +18,14 @@ app-progress-bar {
   flex: 1 1 10rem;
 }
 
-/* A link is a target: at least 24px tall (WCAG 2.5.8, Roadmap UX-02c). */
+/* A link is a target: at least 24px tall (WCAG 2.5.8, Roadmap UX-02c). A name that is one long word
+   wraps instead of widening the page (Roadmap GAP-56). */
 .progress-task__row > a {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   min-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 ul {

@@ -101,6 +101,15 @@
   padding: var(--space-1) 0;
 }
 
+// A link on a line of its own is a target: at least 24px tall (WCAG 2.5.8), and a title that is one
+// long word wraps instead of widening the page (Roadmap GAP-56).
+.risks-item > a {
+  min-width: 0;
+  min-height: 24px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
 .risks-id {
   margin-right: var(--space-1);
   color: var(--mat-sys-on-surface-variant);

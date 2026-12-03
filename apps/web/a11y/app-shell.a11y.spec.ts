@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
+import { SEEDED_BOARD } from './seeded-board';
 
 /**
  * Known, already-triaged violations we accept for now rather than block on
@@ -119,28 +120,28 @@ test.describe('accessibility (Roadmap GAP-25)', () => {
   });
 
   test('task detail (styled sections, breadcrumb, Roadmap UX-03c1)', async ({ page }) => {
-    // This repository's own project is the seeded one that has tasks.
-    await page.goto('/projects/pmhybrid-self/kanban');
+    // The seeded project, so there is a card to open (Roadmap GAP-56).
+    await page.goto(`/projects/${SEEDED_BOARD.id}/kanban`);
     await page.locator('.card__title').first().click();
     await expect(page.getByRole('navigation', { name: 'Ruta de navegación' })).toBeVisible();
     await checkA11y(page, 'task-detail');
   });
 
-  // Every other signed-in route (Roadmap TEST-01d). The project routes use this
-  // repository's own project, the seeded one that has tasks and history.
+  // Every other signed-in route (Roadmap TEST-01d). The project routes use the
+  // seeded project that has tasks (Roadmap GAP-56).
   const routes: { name: string; url: string; heading: string | RegExp }[] = [
     { name: 'workload', url: '/workload', heading: 'Carga de trabajo' },
     { name: 'team', url: '/team', heading: 'Equipo' },
     { name: 'roles', url: '/roles', heading: 'Roles' },
     { name: 'application settings (Roadmap GAP-39b)', url: '/settings', heading: 'Configuración' },
-    { name: 'task list (Roadmap TASK-18)', url: '/projects/pmhybrid-self/list', heading: 'Lista' },
-    { name: 'review queue (Roadmap TASK-19)', url: '/projects/pmhybrid-self/review', heading: 'En revisión' },
-    { name: 'view by agent (Roadmap TASK-20)', url: '/projects/pmhybrid-self/agents', heading: 'Por agente' },
-    { name: 'timeline (Roadmap TASK-23)', url: '/projects/pmhybrid-self/timeline', heading: 'Línea de tiempo' },
-    { name: 'conflicts', url: '/projects/pmhybrid-self/conflicts', heading: 'Conflictos' },
-    { name: 'audit', url: '/projects/pmhybrid-self/audit', heading: 'Auditoría' },
-    { name: 'project settings', url: '/projects/pmhybrid-self/settings', heading: 'Configuración' },
-    { name: 'project page (members and roles)', url: '/projects/pmhybrid-self', heading: /PM Hub/ },
+    { name: 'task list (Roadmap TASK-18)', url: `/projects/${SEEDED_BOARD.id}/list`, heading: 'Lista' },
+    { name: 'review queue (Roadmap TASK-19)', url: `/projects/${SEEDED_BOARD.id}/review`, heading: 'En revisión' },
+    { name: 'view by agent (Roadmap TASK-20)', url: `/projects/${SEEDED_BOARD.id}/agents`, heading: 'Por agente' },
+    { name: 'timeline (Roadmap TASK-23)', url: `/projects/${SEEDED_BOARD.id}/timeline`, heading: 'Línea de tiempo' },
+    { name: 'conflicts', url: `/projects/${SEEDED_BOARD.id}/conflicts`, heading: 'Conflictos' },
+    { name: 'audit', url: `/projects/${SEEDED_BOARD.id}/audit`, heading: 'Auditoría' },
+    { name: 'project settings', url: `/projects/${SEEDED_BOARD.id}/settings`, heading: 'Configuración' },
+    { name: 'project page (members and roles)', url: `/projects/${SEEDED_BOARD.id}`, heading: SEEDED_BOARD.name },
   ];
   for (const route of routes) {
     test(`${route.name} (Roadmap TEST-01d)`, async ({ page }) => {

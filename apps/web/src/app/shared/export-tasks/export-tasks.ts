@@ -25,7 +25,11 @@ import { TaskCard, TasksService } from '../../core/tasks.service.js';
       [disabled]="busy() || count() === 0"
       (click)="export()"
     >
-      {{ busy() ? 'Exportando…' : 'Exportar CSV' }}
+      @if (busy()) {
+        Exportando…
+      } @else {
+        Exportar<span class="export__format"> CSV</span>
+      }
     </button>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
@@ -36,6 +40,19 @@ import { TaskCard, TasksService } from '../../core/tasks.service.js';
       display: flex;
       flex-direction: column;
       align-items: flex-end;
+    }
+
+    /* On a phone the row of the board's title has no room for the format: the word alone is shown, and
+       the button's name keeps both (Roadmap GAP-56). */
+    @media (max-width: 720px) {
+      .export__format {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
   `,
 })
