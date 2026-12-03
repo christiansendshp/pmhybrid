@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 249
-- Latest verification: `check, lint, build, unit 1094+876, API e2e 775 and full UI suite 95 pass, 2 skipped` (2026-12-03)
+- Verified capabilities: 250
+- Latest verification: `check, lint, build, unit 1094+876 and API e2e 776 green; the race test failed before the lock` (2026-12-03)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -264,3 +264,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-29 | Moves without a ledger entry reach the row, and keeping the document side closes the edit window (ADR-031) | check, lint, build, unit 1094+872 and API e2e 769 green; UI block 7 13/13; full UI run 92 pass with the one other failure a known race (GAP-64) | log:BUG-29 | 2026-12-03 |
 | GAP-64 | The demo seed marks the phases it brings finished as announced | check, lint, build, unit 1094+872, API e2e 771 and full UI suite 95 pass, 2 skipped | log:GAP-64 | 2026-12-03 |
 | BUG-26 | A manual sync takes task.write, in the route and the header button (ADR-032) | check, lint, build, unit 1094+876, API e2e 775 and full UI suite 95 pass, 2 skipped | log:BUG-26 | 2026-12-03 |
+| BUG-31 | Relinks of the ledger's agent names run one at a time | check, lint, build, unit 1094+876 and API e2e 776 green; the race test failed before the lock | log:BUG-31 | 2026-12-03 |

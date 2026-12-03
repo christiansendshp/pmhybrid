@@ -5,6 +5,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module.js';
+import {
+  AGENT_RELINK_LOCK,
+  AgentLedgerLinkService,
+} from './../src/modules/agents/agent-ledger-link.service.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
@@ -75,6 +79,7 @@ const ledger = (...entries: { agent: string; task: string; word: string }[]) =>
 describe('Owners and ledger names through the aliases (e2e, Roadmap TASK-02)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let links: AgentLedgerLinkService;
   let ownerToken: string;
 
   beforeEach(async () => {
@@ -87,6 +92,7 @@ describe('Owners and ledger names through the aliases (e2e, Roadmap TASK-02)', (
     );
     await app.init();
     prisma = moduleFixture.get(PrismaService);
+    links = moduleFixture.get(AgentLedgerLinkService);
 
     const login = await request(server())
       .post('/auth/login')
@@ -393,6 +399,68 @@ describe('Owners and ledger names through the aliases (e2e, Roadmap TASK-02)', (
       expect(first).toHaveLength(2);
       expect(first).toEqual(expect.arrayContaining([null, sonnet.id]));
       expect(second).toEqual(first);
+    });
+
+    /** Holds the next relink between reading who answers to the names and writing the links. */
+    function stallNextRelink() {
+      let open!: () => void;
+      let arrive!: () => void;
+      const gate = new Promise<void>((resolve) => (open = resolve));
+      const reached = new Promise<void>((resolve) => (arrive = resolve));
+      const original = links.resolve.bind(links);
+      const spy = vi
+        .spyOn(links, 'resolve')
+        .mockImplementationOnce(async (names, db) => {
+          const resolved = await original(names, db);
+          arrive();
+          await gate;
+          return resolved;
+        });
+      const release = () => {
+        spy.mockRestore();
+        open();
+      };
+      return { reached, release };
+    }
+
+    /** Whether some relink is waiting for its turn. */
+    const relinkWaiting = async () => {
+      const [{ waiting }] = await prisma.$queryRaw<{ waiting: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_locks
+          WHERE locktype = 'advisory' AND NOT granted
+            AND ((classid::bigint << 32) | objid::bigint) = hashtext(${AGENT_RELINK_LOCK})::bigint
+        ) AS waiting`;
+      return waiting;
+    };
+
+    it('keeps the link of a name that a relink already running had read as nobody’s (Roadmap BUG-31)', async () => {
+      const docsPath = createScratchDocsPath();
+      const projectId = await createProject(docsPath);
+      const late = unique('latecomer');
+      writeFileSync(
+        path.join(docsPath, 'Agentslog.md'),
+        ledger({ agent: late, task: 'LL-4', word: 'IN_PROGRESS' }),
+        'utf-8',
+      );
+      await sync(projectId).expect(201);
+      const stalled = stallNextRelink();
+      const earlier = links.relinkAll();
+      await stalled.reached;
+
+      let registered = false;
+      const registering = createAgent(null, { aliases: [late] }).finally(() => {
+        registered = true;
+      });
+      // The registration's own relink has either finished or is waiting its turn.
+      await vi.waitFor(
+        async () => expect(registered || (await relinkWaiting())).toBe(true),
+        { timeout: 10_000 },
+      );
+      stalled.release();
+      const [agent] = await Promise.all([registering, earlier]);
+
+      expect((await events(projectId))[0].agentActorId).toBe(agent.id);
     });
 
     it('links the entries of an agent registered after them, and unlinks them when the name is freed', async () => {

@@ -289,7 +289,9 @@ like any identifier (case, spacing and Unicode composition ignored, accents kept
 no agent answers to, or two do, leaves it null: the link is never a guess. It is filled at
 ingestion and again after every sync for the entries still unlinked, and every change to
 an agent's names relinks all the entries, so a name that was freed stops pointing at the
-agent that had it. The column is a read-side convenience; the document stays the truth.
+agent that had it. Relinks run one at a time (an advisory lock), because one that read the
+owners before another agent was committed would unlink what that agent's relink had just
+linked (Roadmap BUG-31). The column is a read-side convenience; the document stays the truth.
 
 **Instant closes (Roadmap TASK-12).** A task whose first `IN_PROGRESS` ledger entry and its
 last `DONE` entry are less than `Project.instantCloseMinutes` apart (default 5, 1 to 1440,

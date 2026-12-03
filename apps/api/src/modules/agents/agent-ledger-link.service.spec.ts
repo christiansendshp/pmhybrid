@@ -144,6 +144,13 @@ function fakeDb(input: {
 
 const service = () => new AgentLedgerLinkService({} as never);
 
+/** The service over a client whose transaction is the fake itself, as a relink opens its own. */
+const relinker = (db: object) =>
+  new AgentLedgerLinkService({
+    $transaction: <T>(work: (tx: object) => Promise<T>) =>
+      work({ ...db, $executeRaw: async () => 1 }),
+  } as never);
+
 describe('AgentLedgerLinkService (Roadmap TASK-02)', () => {
   const sonnet: FakeAgent = {
     id: 'a1',
@@ -235,8 +242,8 @@ describe('AgentLedgerLinkService (Roadmap TASK-02)', () => {
         ],
       });
 
-      const first = await service().relinkAll(db);
-      const second = await service().relinkAll(db);
+      const first = await relinker(db).relinkAll();
+      const second = await relinker(db).relinkAll();
 
       expect(first).toBe(3);
       expect(second).toBe(0);

@@ -14,6 +14,9 @@ type Db = Pick<
   'actor' | 'agentLogEvent' | 'projectMember' | 'task'
 >;
 
+/** The advisory lock a relink holds while it reads who answers to the names and writes the links (Roadmap BUG-31). */
+export const AGENT_RELINK_LOCK = 'agent-ledger-relink';
+
 /** Why a name names no agent: no one answers to it, or two agents do. */
 export type UnresolvedReason = 'UNKNOWN' | 'AMBIGUOUS';
 
@@ -291,9 +294,22 @@ export class AgentLedgerLinkService {
   /**
    * Makes every event agree with the agents' names as they are now, in every
    * project: links the ones that resolve and unlinks the ones that no longer do.
-   * For after a change to an agent's names. Returns how many events changed.
+   * For after a change to an agent's names. One relink runs at a time: one that
+   * had read who answers to the names before another agent was committed would
+   * unlink what that agent's relink had just linked (Roadmap BUG-31). Returns how
+   * many events changed.
    */
-  async relinkAll(db: Db = this.prisma): Promise<number> {
+  async relinkAll(): Promise<number> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${AGENT_RELINK_LOCK}))`;
+        return this.relinkEvents(tx);
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+  }
+
+  private async relinkEvents(db: Db): Promise<number> {
     const names = await db.agentLogEvent.groupBy({ by: ['agentName'] });
     const resolved = await this.resolve(
       names.map((item) => item.agentName),
