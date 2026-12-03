@@ -78,7 +78,10 @@ Re-run `test:e2e:db:setup` after adding a new Prisma migration.
   test created; never assert "the list does NOT contain X" against a shared
   resource's full history. `notifications.e2e-spec.ts`
   and `roadmap-dependencies.e2e-spec.ts` show this pattern (scoping by
-  `syncRunId`/target id, not by type alone).
+  `syncRunId`/target id, not by type alone). A count of what is unread, or
+  anything else that cannot be scoped to an ID, takes an actor the test creates:
+  the demo owner is shared by the files running in parallel, and one of them
+  can notify the owner between two calls (Roadmap GAP-59).
 - Tests that write to a Roadmap document use `createScratchDocsPath()`
   (`test/helpers/scratch-docs.ts`) — a fresh temp directory per test, never
   this repo's own `docs/`.

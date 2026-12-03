@@ -301,12 +301,14 @@ describe('Internal notifications (e2e)', () => {
       'utf-8',
     );
     const projectId = await createProjectAt(docsPath);
-    const member = await createUser();
-    await addMember(projectId, member.id);
-    // The member triggers both runs, so the OWNER is the one who is told.
+    // A recipient of this test's own: the demo owner is shared with every file running beside this one,
+    // and any of them can notify the owner between two of these calls (Roadmap GAP-59).
+    const recipient = await createUser();
+    await addMember(projectId, recipient.id);
+    // The owner triggers both runs, so the other member is the one who is told.
     await request(server())
       .post(`/projects/${projectId}/sync`)
-      .set('Authorization', auth(member.token))
+      .set('Authorization', auth())
       .expect(201);
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
@@ -315,7 +317,7 @@ describe('Internal notifications (e2e)', () => {
     );
     await request(server())
       .post(`/projects/${projectId}/sync`)
-      .set('Authorization', auth(member.token))
+      .set('Authorization', auth())
       .expect(201);
     const unread = async (token: string) =>
       (
@@ -324,27 +326,27 @@ describe('Internal notifications (e2e)', () => {
           .set('Authorization', auth(token))
           .expect(200)
       ).body.filter((n: { readAt: string | null }) => n.readAt === null).length;
-    expect(await unread(ownerToken)).toBeGreaterThan(0);
+    expect(await unread(recipient.token)).toBeGreaterThan(0);
     const stranger = await createUser();
 
-    // Someone else's call touches none of the owner's.
+    // Someone else's call touches none of the recipient's.
     const others = await request(server())
       .patch('/notifications/read-all')
       .set('Authorization', auth(stranger.token))
       .expect(200);
     expect(others.body.count).toBe(0);
-    expect(await unread(ownerToken)).toBeGreaterThan(0);
+    expect(await unread(recipient.token)).toBeGreaterThan(0);
 
     const marked = await request(server())
       .patch('/notifications/read-all')
-      .set('Authorization', auth())
+      .set('Authorization', auth(recipient.token))
       .expect(200);
     expect(marked.body.count).toBeGreaterThan(0);
-    expect(await unread(ownerToken)).toBe(0);
+    expect(await unread(recipient.token)).toBe(0);
     // Idempotent: nothing left to mark.
     const again = await request(server())
       .patch('/notifications/read-all')
-      .set('Authorization', auth())
+      .set('Authorization', auth(recipient.token))
       .expect(200);
     expect(again.body.count).toBe(0);
   });
