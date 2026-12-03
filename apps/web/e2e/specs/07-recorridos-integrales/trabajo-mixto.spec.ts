@@ -1,4 +1,4 @@
-import { test, expect, expectBug, resetBeforeAll, uniqueSuffix } from '../../fixtures/test';
+import { test, expect, resetBeforeAll, uniqueSuffix } from '../../fixtures/test';
 import { DEMO_DOCS, readDoc, writeDoc, ledgerEntry } from '../../fixtures/docs';
 import { createAndAssign } from '../../fixtures/flows';
 import { ConflictsPage } from '../../pages/conflicts.page';
@@ -30,9 +30,7 @@ function editRow(externalId: string, from: string, to: string) {
 
 /**
  * Sets the Status cell of a row of the Active work table (`| ID | Outcome |
- * Acceptance check | Status | Owner | Depends on |`), whatever it held: the
- * row may lag behind PM Hub (an assignment does not write ASIGNADA, only the
- * owner; docs/synchronization.md step 3).
+ * Acceptance check | Status | Owner | Depends on |`), whatever it held.
  */
 function setStatusCell(externalId: string, status: string) {
   const lines = readDoc(DEMO_DOCS.mobile, 'Roadmap.md').split('\n');
@@ -54,6 +52,12 @@ function appendLedger(externalId: string, word: string, summary: string) {
     summary,
   });
   writeDoc(DEMO_DOCS.mobile, 'Agentslog.md', `${text}\n\n${entry}\n`);
+}
+
+/** The line under "Sincronizar ahora" once a run raised no conflict. */
+async function expectCleanSync(page: Page) {
+  const syncLine = page.getByRole('status').filter({ hasText: 'Última sincronización' });
+  await expect(syncLine).toContainText(/(^|\D)0 conflictos/);
 }
 
 async function externalIdOf(page: Page): Promise<string> {
@@ -99,16 +103,10 @@ test('Trabajo mixto: el agente avanza por los documentos, la PM por la UI, y la 
       .find((l) => l.startsWith('| MA-1 |'));
     expect(row).toContain(`OpenAPI spec reviewed by the PM ${suffix}`);
   });
-  await test.step('Cuando la PM sincroniza, el paso del agente choca con la asignación hecha en la app (BUG-29) y la PM se queda con el del documento', async () => {
+  await test.step('Cuando la PM sincroniza, el paso del agente entra sin conflicto: la asignación ya había dejado ASIGNADA en la fila (BUG-29)', async () => {
     await shell.goto(MOBILE.id);
     await shell.syncNow();
-    const conflicts = new ConflictsPage(pm);
-    await conflicts.goto(MOBILE.id);
-    const card = conflicts.card('Edición simultánea', 'EN_DESARROLLO');
-    const status = conflicts.diffRow(card, 'Estado');
-    await expect(status).toContainText('ASIGNADA');
-    await expect(status).toContainText('EN_DESARROLLO');
-    await conflicts.resolve(card, 'Conservar versión del documento');
+    await expectCleanSync(pm);
   });
   await test.step('Entonces la tarea del agente queda EN DESARROLLO, en su carril y con su actividad', async () => {
     await board.goto(MOBILE.id);
@@ -136,18 +134,12 @@ test('Trabajo mixto: el agente avanza por los documentos, la PM por la UI, y la 
     await expect(conflicts.diffRow(card, 'Resultado (título)')).toContainText(pmTitle);
     await conflicts.resolve(card, 'Conservar versión del documento');
   });
-  await test.step('Cuando el agente termina (fila TERMINADA, Agentslog DONE) y se sincroniza, la tarea queda TERMINADA', async () => {
+  await test.step('Cuando el agente termina (fila TERMINADA, Agentslog DONE) y se sincroniza, la tarea queda TERMINADA sin otro conflicto', async () => {
     setStatusCell(externalId, 'TERMINADA');
     appendLedger(externalId, 'DONE', `Completed: ${agentTitle}`);
     await shell.goto(MOBILE.id);
     await shell.syncNow();
-    // BUG-29: the status kept from the document counts as PM Hub's own edit, so the agent's next
-    // status change conflicts again; the PM keeps the document's version once more.
-    const conflicts = new ConflictsPage(pm);
-    await conflicts.goto(MOBILE.id);
-    const card = conflicts.card('Edición simultánea', 'TERMINADA');
-    await expect(conflicts.diffRow(card, 'Estado')).toContainText('EN_DESARROLLO');
-    await conflicts.resolve(card, 'Conservar versión del documento');
+    await expectCleanSync(pm);
     await board.goto(MOBILE.id);
     await expect(board.cardIn('TERMINADA', externalId)).toContainText(agentTitle);
   });
@@ -160,12 +152,12 @@ test('Trabajo mixto: el agente avanza por los documentos, la PM por la UI, y la 
         .filter({ hasText: 'Aplicación' })
         .first(),
     ).toBeVisible();
-    // What came from the documents carries origin "Roadmap" and no person. (The agent's own status
-    // moves reached PM Hub through the conflicts above, so they read as the PM's: BUG-29.)
+    // What came from the documents carries origin "Roadmap" and no person: the agent's own move to
+    // TERMINADA is one of those, not something the PM did (BUG-29).
     await expect(
       rows
-        .filter({ hasText: 'Roadmap' })
         .filter({ hasText: 'Campo actualizado desde el Roadmap' })
+        .filter({ hasText: 'TERMINADA' })
         .first(),
     ).toBeVisible();
     // A sync, a conflict and its resolution say their fields in Spanish (BUG-30).
@@ -192,13 +184,7 @@ test('el agente toma por los documentos una tarea asignada en la app, sin confli
   setStatusCell(externalId, 'EN_DESARROLLO');
   appendLedger(externalId, 'IN_PROGRESS', `Started: ${title}`);
   await shell.syncNow();
-  const syncLine = pm.getByRole('status').filter({ hasText: 'Última sincronización' });
-  await expect(syncLine).toContainText('conflictos');
-  await expectBug(
-    'BUG-29',
-    'el paso del agente choca con la asignación hecha en la app',
-    async () => {
-      await expect(syncLine).toContainText('0 conflictos', { timeout: 2_000 });
-    },
-  );
+  await expectCleanSync(pm);
+  await board.goto(MOBILE.id);
+  await expect(board.cardIn('EN_DESARROLLO', externalId)).toBeVisible();
 });

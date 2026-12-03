@@ -5,15 +5,20 @@ import {
   Logger,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { DocumentKind, Prisma, TaskStatus } from '@prisma/client';
 import type { AuditOrigin, Task, TaskDependency } from '@prisma/client';
-import { TASKS_WRITTEN_EVENT } from '../../common/events.js';
+import {
+  TASKS_RETURNED_TO_BACKLOG_EVENT,
+  TASKS_WRITTEN_EVENT,
+  type TasksReturnedToBacklogEvent,
+} from '../../common/events.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AgentslogParserService } from '../roadmap/agentslog-parser.service.js';
 import { RoadmapParserService } from '../roadmap/roadmap-parser.service.js';
 import { looksLikeNewFormatRoadmap } from '../roadmap/roadmap-yaml-entry.util.js';
+import { rowAgreement } from './row-agreement.util.js';
 import { rowContentHash } from './row-content-hash.util.js';
 import {
   LEDGER_NAME_INCLUDE,
@@ -69,6 +74,8 @@ export interface RoadmapFieldEdit {
   acceptanceCriteria?: string | null;
   /** Display name of the assignee before the edit, or null if there was none (Roadmap GAP-35a). */
   assignee?: string | null;
+  /** The status before a move that adds no ledger entry: an assignment, a move into the backlog, a member's removal (Roadmap BUG-29). */
+  status?: TaskStatus;
   /** Written only into a YAML entry, the one format with such a field (Roadmap GAP-35c). */
   priority?: string | null;
   progressPercent?: number | null;
@@ -263,6 +270,59 @@ export class WriteBackService {
         origin,
       ),
     );
+  }
+
+  /**
+   * A conflict settled for the document's side leaves PM Hub holding what the row says, so nothing that
+   * was done here before is waiting to be defended any more: the window of unsynced local edits is
+   * closed, or the document's next move on that field would be contested again (Roadmap BUG-29). Only
+   * when that is so: the row is still the one sync last read, it agrees with the task on its status and
+   * on every other field it carries (a move to QA, say, is not written to it), and no other conflict of
+   * the task is open.
+   */
+  async recordDocumentSideTaken(projectId: string, taskId: string) {
+    return this.within(projectId, undefined, (tx) =>
+      this.documentSideTakenLocked(tx, projectId, taskId),
+    );
+  }
+
+  private async documentSideTakenLocked(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    taskId: string,
+  ): Promise<void> {
+    const task = await tx.task.findUniqueOrThrow({ where: { id: taskId } });
+    if (!task.externalId) {
+      return;
+    }
+    const open = await tx.conflict.count({
+      where: { entityType: 'Task', entityId: taskId, resolvedAt: null },
+    });
+    if (open > 0) {
+      return;
+    }
+    const project = await tx.project.findUniqueOrThrow({
+      where: { id: projectId },
+    });
+    const row = this.roadmapParser
+      .parseTolerant(
+        await this.repositoryProvider.readFile(
+          project.docsPath,
+          DOCUMENT_FILENAMES.ROADMAP,
+        ),
+      )
+      .rows.find((candidate) => candidate.externalId === task.externalId);
+    if (!row || task.lastSyncedContentHash !== rowContentHash(row)) {
+      return;
+    }
+    const agrees = rowAgreement(row, task);
+    if (!agrees.status || Object.values(agrees).includes(false)) {
+      return;
+    }
+    await tx.task.update({
+      where: { id: taskId },
+      data: { lastSyncedAt: new Date() },
+    });
   }
 
   private async resolutionLocked(
@@ -869,6 +929,21 @@ export class WriteBackService {
       cells[edit.header] = edit.next;
     }
 
+    // The status of a move that adds no ledger entry (Roadmap BUG-29), with the same drift rule, compared
+    // in the document's own vocabulary: its TODO already covers PENDIENTE and ASIGNADA. A state the board
+    // has no column for (PAUSE, an IDEA entry) is the document's, and stays.
+    if (
+      previous.status &&
+      previous.status !== task.status &&
+      currentRow.statusMapped
+    ) {
+      if (drifted && rowStatusDiffers(currentRow, previous.status)) {
+        deferred.push('status');
+      } else {
+        cells.Status = task.status;
+      }
+    }
+
     let updatedMarkdown = roadmapContent;
     const writtenFields: string[] = [];
     if (Object.keys(cells).length > 0) {
@@ -883,6 +958,7 @@ export class WriteBackService {
           ...edits
             .filter((edit) => replaced.replaced.includes(edit.header))
             .map((edit) => edit.field),
+          ...(replaced.replaced.includes('Status') ? ['status'] : []),
         );
       }
     }
@@ -931,19 +1007,23 @@ export class WriteBackService {
       return task;
     }
 
-    await this.repositoryProvider.writeFile(
-      project.docsPath,
-      DOCUMENT_FILENAMES.ROADMAP,
-      updatedMarkdown,
-    );
-    await this.recordDocumentRevision(
-      tx,
-      projectId,
-      'ROADMAP',
-      DOCUMENT_FILENAMES.ROADMAP,
-      updatedMarkdown,
-      origin,
-    );
+    // A skill row says TODO before and after an assignment: nothing to write, but the row still records it.
+    const changed = updatedMarkdown !== roadmapContent;
+    if (changed) {
+      await this.repositoryProvider.writeFile(
+        project.docsPath,
+        DOCUMENT_FILENAMES.ROADMAP,
+        updatedMarkdown,
+      );
+      await this.recordDocumentRevision(
+        tx,
+        projectId,
+        'ROADMAP',
+        DOCUMENT_FILENAMES.ROADMAP,
+        updatedMarkdown,
+        origin,
+      );
+    }
 
     // The written row becomes the baseline only if the row carried no
     // unreconciled document-side change: otherwise sync must still see — and
@@ -957,16 +1037,18 @@ export class WriteBackService {
       deferred.length === 0 &&
       task.lastSyncedContentHash === rowContentHash(currentRow)
     ) {
+      // The window in which local edits count as unsynced closes only if the row now says the task's
+      // status: a move it does not record (QA, in a project without the ledger handoff) must still be
+      // defended (Roadmap BUG-29). A row with no status the board reads says nothing, so there an
+      // assignment keeps the window open.
+      const statusRecorded = writtenRow.statusMapped
+        ? !rowStatusDiffers(writtenRow, task.status)
+        : !writtenFields.includes('assignee');
       result = await tx.task.update({
         where: { id: task.id },
         data: {
           lastSyncedContentHash: rowContentHash(writtenRow),
-          // An assignment also moves PENDIENTE to ASIGNADA, which the document
-          // does not record, so the row is not fully reflected: the window in
-          // which local edits count as unsynced stays open for that status.
-          ...(writtenFields.includes('assignee')
-            ? {}
-            : { lastSyncedAt: new Date() }),
+          ...(statusRecorded ? { lastSyncedAt: new Date() } : {}),
           // The owner as the document now names it: sync tells a document-side
           // reassignment from a local one by comparing against this.
           rawOwner: writtenRow.rawOwner ?? null,
@@ -974,24 +1056,48 @@ export class WriteBackService {
       });
     }
 
-    await this.audit.record(
-      {
-        projectId,
-        actorId: requesterActorId,
-        entityType: 'Task',
-        entityId: task.id,
-        operation: 'WRITE_BACK',
-        origin,
-        newValue: {
-          trigger: 'FIELD_EDIT',
-          fields: writtenFields,
-          ...(deferred.length > 0 ? { deferred } : {}),
+    if (changed) {
+      await this.audit.record(
+        {
+          projectId,
+          actorId: requesterActorId,
+          entityType: 'Task',
+          entityId: task.id,
+          operation: 'WRITE_BACK',
+          origin,
+          newValue: {
+            trigger: 'FIELD_EDIT',
+            fields: writtenFields,
+            ...(deferred.length > 0 ? { deferred } : {}),
+          },
         },
-      },
-      tx,
-    );
+        tx,
+      );
+    }
 
     return result;
+  }
+
+  /** A removed member's tasks went back to PENDIENTE: their rows say it too (Roadmap BUG-29). */
+  @OnEvent(TASKS_RETURNED_TO_BACKLOG_EVENT)
+  async recordReturnToBacklog(event: TasksReturnedToBacklogEvent) {
+    for (const taskId of event.taskIds) {
+      try {
+        await this.recordFieldEdit(
+          event.projectId,
+          taskId,
+          { status: TaskStatus.ASIGNADA },
+          event.byActorId,
+          undefined,
+          event.origin,
+        );
+      } catch (error) {
+        // The removal stands: a document that cannot be written must not keep somebody in a project.
+        this.logger.error(
+          `Task ${taskId} went back to the backlog but its Roadmap row could not be written: ${String(error)}`,
+        );
+      }
+    }
   }
 
   private async writeBackLocked(

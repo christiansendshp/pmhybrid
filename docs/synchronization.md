@@ -297,9 +297,10 @@ bare name for a person), and Near term rows, which have no Owner column, are
 left alone. No Agentslog entry is appended for an ordinary assignment. The
 usual drift rule applies: if the document changed since PM Hub last saw it and
 its owner is no longer the pre-edit assignee, the write is deferred
-(`WRITE_BACK_DEFERRED`) and sync contests it. The write does not advance the
-task's `lastSyncedAt`: assigning also moves `PENDIENTE` to `ASIGNADA`, which the
-document does not record, so that status edit must stay unsynced.
+(`WRITE_BACK_DEFERRED`) and sync contests it. An assignment that moves the task
+from `PENDIENTE` to `ASIGNADA` writes that into the row's Status cell in the same
+write (see "Field edits"), so the row records the whole assignment: an agent that
+then starts the task in the document is not contested (Roadmap BUG-29).
 
 ### Type, priority and progress (Roadmap GAP-35c)
 
@@ -634,6 +635,20 @@ entry names (see "Owner and assignee").
 - The written row becomes the task's `lastSyncedContentHash` only if the row
   carried no unreconciled document change; otherwise the next sync still
   applies or contests the document's changes to the row's other cells.
+- **Moves that append no ledger entry** (an assignment, a move into
+  `PENDIENTE` or `ASIGNADA`, the removal of the member who held an `ASIGNADA`
+  task) are written into the Status cell the same way: the old tables get the
+  Kanban word, the latest skill's tables keep or get `TODO`, an entry gets
+  `BACKLOG` or `READY`. A row whose state the board has no column for (`PAUSE`,
+  an `IDEA` entry) and a Blocked row keep theirs. Drift is compared in the
+  document's vocabulary, whose `TODO` already covers both states. A member's
+  removal is written after it commits, and a document that cannot be written
+  does not undo it (Roadmap BUG-29).
+- The window in which local edits count as unsynced (`lastSyncedAt`) closes only
+  if the written row says the task's status. A move the row does not record, such
+  as one to `QA` in a project without the ledger handoff, stays defended through
+  later edits. A row with no status the board reads keeps the window open after
+  an assignment.
 
 ### Dependencies
 
@@ -892,7 +907,8 @@ records the missing row the same way `KEEP_LOCAL` does.
   need as a transition (the strongest key a jump crosses), an assignee what an
   assignment needs, any other field `task.write` (Roadmap SECURITY-02). A status
   the resolution changes is audited as a `STATUS_CHANGE`, so the per-field check
-  of the next sync sees that this side just touched it.
+  of the next sync sees that this side just touched it, unless the resolution
+  took the document's side and could close that window (below).
 
 ### Resolving writes back (Roadmap BUG-06b)
 
@@ -909,6 +925,11 @@ later sync repaired the document.
   owner, as in "Owner and assignee") and, in an entry of the YAML format,
   `priority` and `progressPercent` (as in "Type, priority and progress").
   `rawOwner` is only the owner's raw text and is not written.
+- **`KEEP_EXTERNAL` closes the window of unsynced edits** (`lastSyncedAt = now`)
+  when the row is still the one sync read, agrees with the task on its status and
+  on every other field it carries, and no other conflict of the task is open.
+  Otherwise the window stays, and the document's next move is contested again
+  (Roadmap BUG-29).
 - **Only over what the conflict showed.** A field is written only if the document
   still holds the value the conflict recorded as its side. If the document moved
   on since, that is an edit the person has not seen: it is left

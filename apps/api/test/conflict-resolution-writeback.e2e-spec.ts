@@ -206,13 +206,13 @@ describe('Conflict resolution writes back to the document (e2e, Roadmap BUG-06b)
       .set('Authorization', auth())
       .send({ actorId: agentId })
       .expect(201);
-    // PM Hub assigns (moving it to ASIGNADA); the document independently says IN_PROGRESS.
+    // The document says IN_PROGRESS and, before a sync reads that, PM Hub assigns (moving it to ASIGNADA).
+    writeFileSync(file, roadmap(row('B-1', 'Title', 'IN_PROGRESS')), 'utf-8');
     await request(server())
       .post(`/projects/${projectId}/tasks/${task.id}/assign`)
       .set('Authorization', auth())
       .send({ actorId: agentId })
       .expect(201);
-    writeFileSync(file, roadmap(row('B-1', 'Title', 'IN_PROGRESS')), 'utf-8');
     expect(
       (await sync(projectId).expect(201)).body.summary.conflictsRaised,
     ).toBe(1);

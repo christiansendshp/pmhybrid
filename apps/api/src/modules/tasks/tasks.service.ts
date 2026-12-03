@@ -676,7 +676,10 @@ export class TasksService {
           await this.writeBack.recordFieldEdit(
             projectId,
             taskId,
-            { assignee: previousAssigneeName },
+            {
+              assignee: previousAssigneeName,
+              ...(nextStatus !== task.status ? { status: task.status } : {}),
+            },
             requesterActorId,
             tx,
             origin,
@@ -906,9 +909,9 @@ export class TasksService {
           tx,
         );
 
-        // Only these transitions are write-back triggers
-        // (docs/synchronization.md step 3) — every other status change stays
-        // UI-only. The document is written in the same transaction.
+        // The document is written in the same transaction (docs/synchronization.md step 3): the moves
+        // below with their ledger entry; a move into the backlog into the row's Status cell alone
+        // (Roadmap BUG-29); a move to QA only in a project that asked for its ledger handoff.
         if (toStatus === TaskStatus.QA) {
           // The handoff reaches the ledger only in a project that asked for it (Roadmap TASK-08, GAP-40).
           return (await this.recordsQaHandoff(tx, projectId))
@@ -943,6 +946,16 @@ export class TasksService {
             tx,
             origin,
             note,
+          );
+        }
+        if (task.externalId) {
+          return this.writeBack.recordFieldEdit(
+            projectId,
+            taskId,
+            { status: task.status },
+            requesterActorId,
+            tx,
+            origin,
           );
         }
         return null;

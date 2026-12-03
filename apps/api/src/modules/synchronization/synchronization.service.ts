@@ -58,6 +58,7 @@ import {
   HierarchySyncService,
   type HierarchySummary,
 } from './hierarchy-sync.service.js';
+import { rowAgreement } from './row-agreement.util.js';
 import { rowContentHash } from './row-content-hash.util.js';
 import { describeSyncFailure } from './sync-failure.util.js';
 
@@ -1322,30 +1323,7 @@ export class SynchronizationService {
     open: OpenConflict[],
     summary: SyncSummary,
   ): Promise<void> {
-    // undefined: the row does not carry the field, which says nothing.
-    const agrees: Record<string, boolean | undefined> = {
-      status: row.statusMapped
-        ? !rowStatusDiffers(row, task.status)
-        : undefined,
-      // Against what the document held when the title was normalized, not the
-      // normalized title (Roadmap GAP-39d).
-      title:
-        row.outcome !== undefined
-          ? row.outcome === sourceTitleOf(task)
-          : undefined,
-      acceptanceCriteria:
-        row.acceptanceCheck !== undefined
-          ? row.acceptanceCheck === task.acceptanceCriteria
-          : undefined,
-      rawOwner:
-        row.rawOwner !== undefined ? row.rawOwner === task.rawOwner : undefined,
-      priority:
-        row.priority !== undefined ? row.priority === task.priority : undefined,
-      progressPercent:
-        row.progress !== undefined
-          ? row.progress === task.progressPercent
-          : undefined,
-    };
+    const agrees = rowAgreement(row, task);
     // Filtered, so it is a copy: closing a conflict removes it from `open`.
     const fieldConflicts = open.filter(
       (conflict) => conflict.kind === 'CONCURRENT_FIELD_EDIT',

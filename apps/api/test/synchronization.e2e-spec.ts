@@ -310,18 +310,18 @@ describe('Synchronization (read path, disappeared rows, archive-following, confl
       .set('Authorization', auth())
       .send({ actorId: agentId })
       .expect(201);
-    await request(server())
-      .post(`/projects/${projectId}/tasks/${task.id}/assign`)
-      .set('Authorization', auth())
-      .send({ actorId: agentId })
-      .expect(201);
-
-    // The document independently changes both status AND acceptanceCheck.
+    // The document changes, unseen by PM Hub, both status AND acceptanceCheck.
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
       roadmapWithActiveRow('| PMH-5 | Original title | updated acceptance | IN_PROGRESS | — | — |'),
       'utf-8',
     );
+
+    await request(server())
+      .post(`/projects/${projectId}/tasks/${task.id}/assign`)
+      .set('Authorization', auth())
+      .send({ actorId: agentId })
+      .expect(201);
 
     const syncRun = await request(server())
       .post(`/projects/${projectId}/sync`)

@@ -3,7 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TaskStatus, type AuditOrigin } from '@prisma/client';
+import {
+  TASKS_RETURNED_TO_BACKLOG_EVENT,
+  type TasksReturnedToBacklogEvent,
+} from '../../common/events.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { statusStamp } from '../tasks/status-change.util.js';
@@ -18,6 +23,7 @@ export class ProjectMembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /**
@@ -121,7 +127,8 @@ export class ProjectMembersService {
     if (!existing.isActive) {
       return existing;
     }
-    return this.prisma.$transaction(async (tx) => {
+    const returned: string[] = [];
+    const removed = await this.prisma.$transaction(async (tx) => {
       const member = await tx.projectMember.update({
         where: { id: existing.id },
         data: { isActive: false },
@@ -191,6 +198,9 @@ export class ProjectMembersService {
             ...statusStamp(task.status, status),
           },
         });
+        if (status !== task.status) {
+          returned.push(task.id);
+        }
         await tx.taskAssignment.updateMany({
           where: { taskId: task.id, unassignedAt: null },
           data: { unassignedAt: new Date() },
@@ -235,5 +245,15 @@ export class ProjectMembersService {
       }
       return member;
     });
+    if (returned.length > 0) {
+      // After the commit: the rows are written from what was saved.
+      await this.events.emitAsync(TASKS_RETURNED_TO_BACKLOG_EVENT, {
+        projectId,
+        taskIds: returned,
+        byActorId: requesterActorId,
+        origin,
+      } satisfies TasksReturnedToBacklogEvent);
+    }
+    return removed;
   }
 }

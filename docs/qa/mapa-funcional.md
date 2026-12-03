@@ -147,8 +147,9 @@ A-12 (BUG-20) están arreglados: el detalle y el tablero ofrecen solo los pasos 
 qué, los mensajes de la API se muestran en español, el tablero en pantalla relee sus tareas después de
 `Sincronizar ahora` (sigue sin haber push de otra cosa que notificaciones: es el header el que avisa) y un actor
 desactivado deja de ser asignable. Lo que este mapa dice del código en §1 a §5 (por ejemplo, que solo la API
-rechaza con un 403 en inglés) describe el estado anterior. Siguen abiertos A-05 (BUG-26), A-09 (BUG-23) y A-15
-(BUG-29), que esperan una decisión de producto.
+rechaza con un 403 en inglés) describe el estado anterior. A-15 (BUG-29) quedó
+arreglado el 2026-12-03 (ADR-031). Siguen abiertos A-05 (BUG-26) y A-09 (BUG-23), que esperan una decisión de
+producto.
 
 | ID   | Qué                                                                                                                                                                                                                    | Efecto en la suite                                                                                                                                        |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -166,7 +167,7 @@ rechaza con un 403 en inglés) describe el estado anterior. Siguen abiertos A-05
 | A-12 | "Desactivación → desaparece de asignaciones": la desactivación no desasigna (BR-007 dice que no puede ser asignado; BUG-08 desasigna solo al quitar al miembro).                                                       | [SUPUESTO] "desaparece de asignaciones" = no figura entre los candidatos de `Asignar a`.                                                                  |
 | A-13 | La subtarea en EN_DESARROLLO (WR-3b) ¿cuenta para el límite WIP de la columna?                                                                                                                                         | [SUPUESTO] cuenta toda tarea en ese estado; el test fija el límite con margen.                                                                            |
 | A-14 | El escenario "Sprint completo" pide que la PM cree una épica: la UI no tiene cómo crear épicas ni fases (la API sí, `POST /projects/:id/epics`); vienen del seed o de un Roadmap YAML.                                 | El sprint usa la épica sembrada Payments; "cerrar la épica" es dejar todas sus tareas en TERMINADA.                                                       |
-| A-15 | Asignar una tarea en PM Hub escribe el responsable en su fila del Roadmap pero no el estado ASIGNADA (el paso 3 de la sincronización escribe solo algunos movimientos): la fila queda en PENDIENTE.                    | Verificado en el bloque 7; es la causa de BUG-29.                                                                                                         |
+| A-15 | Asignar una tarea en PM Hub escribe el responsable en su fila del Roadmap pero no el estado ASIGNADA (el paso 3 de la sincronización escribe solo algunos movimientos): la fila queda en PENDIENTE.                    | Verificado en el bloque 7; fue la causa de BUG-29, arreglado el 2026-12-03 (ADR-031).                                                                     |
 
 `data-testid`: no hay ninguno en `apps/web/src`. La suite usa roles y nombres accesibles; donde no hay un
 gancho accesible (columnas del tablero, tarjetas, formularios sin nombre) usa el id o la clase que existe y

@@ -70,9 +70,9 @@ describe('Conflicts (resolve — e2e, brief §26)', () => {
   }
 
   /**
-   * A CONCURRENT_FIELD_EDIT conflict that contests only `status`: assigning
-   * the task (UI) moves it to ASIGNADA, and the document independently moves
-   * the same row to IN_PROGRESS before a sync sees the assignment.
+   * A CONCURRENT_FIELD_EDIT conflict that contests only `status`: the document
+   * moves the row to IN_PROGRESS and, before a sync reads that, assigning the
+   * task (UI) moves it to ASIGNADA.
    */
   async function concurrentStatusConflict() {
     const docsPath = createScratchDocsPath();
@@ -97,17 +97,18 @@ describe('Conflicts (resolve — e2e, brief §26)', () => {
       .set('Authorization', auth())
       .send({ actorId: agentId })
       .expect(201);
+    // The document's own edit lands first: PM Hub assigns without having seen it.
+    writeFileSync(
+      path.join(docsPath, 'Roadmap.md'),
+      roadmapWithActiveRow('| PMH-1 | Title | check | IN_PROGRESS | — | — |'),
+      'utf-8',
+    );
     await request(server())
       .post(`/projects/${projectId}/tasks/${task.id}/assign`)
       .set('Authorization', auth())
       .send({ actorId: agentId })
       .expect(201);
 
-    writeFileSync(
-      path.join(docsPath, 'Roadmap.md'),
-      roadmapWithActiveRow('| PMH-1 | Title | check | IN_PROGRESS | — | — |'),
-      'utf-8',
-    );
     const syncRun = await request(server())
       .post(`/projects/${projectId}/sync`)
       .set('Authorization', auth())

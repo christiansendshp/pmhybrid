@@ -511,7 +511,7 @@ update. The web's task detail shows it under "Completada".
 entered its current status. `statusStamp` writes it, and only when the status really
 changes, on every path that changes one: a transition, an assignment that promotes
 a task from PENDIENTE to ASIGNADA, a conflict resolution, a member leaving (their
-ASIGNADA tasks go back to PENDIENTE), and the synchronisation (a row whose status
+ASIGNADA tasks go back to PENDIENTE, written into their rows), and the synchronisation (a row whose status
 changed in the document and a row completed by leaving it). An edit, a comment or
 a reassignment that keeps the status does not move it. A task that has not moved
 has its creation time; the migration filled the existing ones from the latest

@@ -96,13 +96,16 @@ function setup(options: {
   const recordTaskEvent = options.restoreFails
     ? vi.fn().mockRejectedValue(new Error('EACCES'))
     : vi.fn().mockResolvedValue(undefined);
+  const recordDocumentSideTaken = vi.fn().mockResolvedValue(undefined);
   const writeBack = {
     recordConflictResolution,
+    recordDocumentSideTaken,
     recordTaskEvent,
   } as unknown as WriteBackService;
   return {
     service: new ConflictsService(prisma, audit, resolver, writeBack),
     recordConflictResolution,
+    recordDocumentSideTaken,
     recordTaskEvent,
     taskUpdate,
     conflictUpdate,
@@ -584,6 +587,25 @@ describe('ConflictsService.resolve writes the chosen value to the document (Road
     );
     expect(rawOwner.recordConflictResolution).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { strategy: 'KEEP_EXTERNAL', calls: [['p1', 't1']] },
+    { strategy: 'KEEP_LOCAL', calls: [] },
+    { strategy: 'DISMISSED', calls: [] },
+  ])(
+    'reports that the document side was taken only for KEEP_EXTERNAL ($strategy, Roadmap BUG-29)',
+    async ({ strategy, calls }) => {
+      const { service, recordDocumentSideTaken } = setup({
+        held: ['task.write'],
+        taskStatus: 'ASIGNADA',
+        ...titleConflict,
+      });
+
+      await service.resolve('p1', 'c1', { strategy } as never, 'actor-1');
+
+      expect(recordDocumentSideTaken.mock.calls).toEqual(calls);
+    },
+  );
 
   it('does not fail or undo a resolution because the document could not be written', async () => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);

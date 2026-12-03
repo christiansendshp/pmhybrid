@@ -383,6 +383,20 @@ export class ConflictsService {
     if (!external) {
       return;
     }
+    if (dto.strategy === ConflictResolutionKind.KEEP_EXTERNAL) {
+      // Nothing to write: PM Hub now holds what the document says (Roadmap BUG-29).
+      try {
+        await this.writeBack.recordDocumentSideTaken(
+          projectId,
+          conflict.entityId,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Conflict ${conflict.id} was resolved but the task's sync window could not be closed: ${String(error)}`,
+        );
+      }
+      return;
+    }
     let source: Record<string, unknown> | null = null;
     if (dto.strategy === ConflictResolutionKind.KEEP_LOCAL) {
       source = await this.prisma.task.findUnique({
