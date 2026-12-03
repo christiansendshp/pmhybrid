@@ -27,6 +27,7 @@ export type TaskTableSort =
 /** What the table of tasks is asked for: the board's filters, an order and a page. */
 export interface TaskTableQuery {
   q?: string;
+  status?: TaskStatus;
   assignee?: string;
   priority?: TaskPriority;
   phase?: string;

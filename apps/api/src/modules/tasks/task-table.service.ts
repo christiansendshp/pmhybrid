@@ -80,6 +80,9 @@ export class TaskTableService {
     } else if (query.assignee) {
       and.push({ assigneeActorId: query.assignee });
     }
+    if (query.status) {
+      and.push({ status: query.status });
+    }
     if (query.priority) {
       and.push({ priority: query.priority });
     }

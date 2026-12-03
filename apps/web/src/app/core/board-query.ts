@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core';
 import type { Params } from '@angular/router';
 import { BoardFilters, BoardGroupBy, BoardSortBy, NO_FILTERS } from './board.js';
-import { TASK_PRIORITIES, TaskPriority, TaskTableQuery, TaskTableSort } from './tasks.service.js';
+import { KANBAN_STATUSES } from './task-status-policy.js';
+import {
+  TASK_PRIORITIES,
+  TaskPriority,
+  TaskStatus,
+  TaskTableQuery,
+  TaskTableSort,
+} from './tasks.service.js';
 
 /** What the board shows and how: the filters, the grouping and the order. */
 export interface BoardView {
@@ -42,6 +49,9 @@ export function viewToParams(view: BoardView): Params {
   const params: Params = {};
   if (filters.search.trim() !== '') {
     params['q'] = filters.search;
+  }
+  if (filters.status) {
+    params['status'] = filters.status;
   }
   if (filters.assigneeId) {
     params['assignee'] = filters.assigneeId;
@@ -84,6 +94,7 @@ export function viewToParams(view: BoardView): Params {
 
 /** The view a query string names; a value that is not one the board knows is left at its default. */
 export function paramsToView(get: (key: string) => string | null): BoardView {
+  const status = get('status');
   const priority = get('priority');
   const kind = get('kind');
   const group = get('group');
@@ -91,6 +102,7 @@ export function paramsToView(get: (key: string) => string | null): BoardView {
   return {
     filters: {
       search: get('q') ?? '',
+      status: KANBAN_STATUSES.includes(status as TaskStatus) ? (status as TaskStatus) : null,
       assigneeId: get('assignee') || null,
       priority: TASK_PRIORITIES.includes(priority as TaskPriority)
         ? (priority as TaskPriority)
@@ -123,6 +135,9 @@ export function filtersToTableQuery(filters: BoardFilters): TaskTableQuery {
   const query: TaskTableQuery = {};
   if (filters.search.trim() !== '') {
     query.q = filters.search.trim();
+  }
+  if (filters.status) {
+    query.status = filters.status;
   }
   if (filters.assigneeId) {
     query.assignee = filters.assigneeId;

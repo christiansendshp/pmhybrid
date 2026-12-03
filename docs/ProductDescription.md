@@ -56,6 +56,7 @@
 | Assign & work a task | Task created/assigned -> moves PENDIENTE -> ASIGNADA -> EN_DESARROLLO -> QA -> TERMINADA on the Kanban | CONFIRMED |
 | Normalize a long title | The sync reads a task whose title has more than 10 words -> it is queued; after the sync commits the configured LLM writes a short title and a description, the original is kept and shown on the task -> a failure is shown on the task with a retry; enabling the LLM (or saving a corrected key or model) does the same by itself for the titles that were waiting, in every project; every sync also tries a failed task again, up to three failures in a row, so the Roadmap ends adapted in the system with `Roadmap.md` untouched; the Kanban board shows a card with a title of more than 10 words as its first 10 followed by an ellipsis, with the whole title as a tooltip, as soon as the sync has read it and whether or not the LLM has answered | CONFIRMED |
 | Conflict resolution | Sync or write-back detects contested/ambiguous state -> Conflict entity created, shown to an authorized user for resolution | CONFIRMED |
+| Filter and export tasks | On the board or the list, a member picks filters, the status (column) among them -> "Exportar CSV" downloads exactly the tasks the filters keep, as a file a Spanish spreadsheet opens, with no cell that runs as a formula (`docs/board-views.md`) | CONFIRMED |
 
 ## Glossary
 

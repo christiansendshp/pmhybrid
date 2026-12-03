@@ -1,4 +1,4 @@
-import { TaskPriority } from '@pmhybrid/shared-types';
+import { TaskPriority, TaskStatus } from '@pmhybrid/shared-types';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -51,6 +51,11 @@ export class ListTaskTableQueryDto {
   @IsOptional()
   @MaxLength(LIMITS.ID)
   assignee?: string;
+
+  /** Only the tasks in this column of the board (Roadmap TASK-53). */
+  @IsEnum(TaskStatus)
+  @IsOptional()
+  status?: TaskStatus;
 
   @IsEnum(TaskPriority)
   @IsOptional()

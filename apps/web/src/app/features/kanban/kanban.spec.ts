@@ -1,10 +1,13 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldHarness } from '@angular/material/form-field/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { of } from 'rxjs';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HierarchyService, ProjectHierarchy } from '../../core/hierarchy.service.js';
 import { ProjectContext } from '../../core/project-context.js';
 import { ProjectsService } from '../../core/projects.service.js';
@@ -1207,6 +1210,128 @@ describe('Kanban (brief §15)', () => {
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/projects/p1/review?q=left');
+    });
+  });
+
+  describe('the filter by status and the export (Roadmap TASK-53)', () => {
+    const inColumn = (externalId: string, status: TaskCard['status']) =>
+      card({ id: externalId, externalId, status });
+    const textsOf = (root: HTMLElement, selector: string) =>
+      Array.from(root.querySelectorAll(selector)).map((element) => element.textContent?.trim());
+    const exportButton = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Exportar CSV',
+      );
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('offers every column in "Estado", shows only the tasks of the one chosen and says it in the address', async () => {
+      const { harness } = await render([inColumn('P-1', 'PENDIENTE'), inColumn('Q-1', 'QA')]);
+      const field = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(
+        MatFormFieldHarness.with({ floatingLabelText: 'Estado' }),
+      );
+      const select = (await field.getControl(MatSelectHarness))!;
+      await select.open();
+      const offered = await Promise.all(
+        (await select.getOptions()).map((option) => option.getText()),
+      );
+
+      await select.clickOptions({ text: 'QA' });
+      await harness.fixture.whenStable();
+
+      expect([
+        offered,
+        textsOf(harness.routeNativeElement!, '.card__id'),
+        TestBed.inject(Router).url,
+      ]).toEqual([
+        ['Cualquier estado', 'PENDIENTE', 'ASIGNADA', 'EN DESARROLLO', 'QA', 'TERMINADA'],
+        ['Q-1'],
+        '/projects/p1/kanban?status=QA',
+      ]);
+    });
+
+    it('takes the status off with the rest of the filters', async () => {
+      const { harness, component } = await render(
+        [inColumn('P-1', 'PENDIENTE'), inColumn('Q-1', 'QA')],
+        ['task.write'],
+        '/projects/p1/kanban?status=QA',
+      );
+      const clear = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Limpiar filtros',
+      )!;
+
+      clear.click();
+      harness.detectChanges();
+
+      expect([
+        component.filters().status,
+        textsOf(harness.routeNativeElement!, '.card__id'),
+      ]).toEqual([null, ['P-1', 'Q-1']]);
+    });
+
+    it('asks the list for the status its address names', async () => {
+      await render([], ['task.write'], '/projects/p1/list?status=TERMINADA');
+
+      expect(table).toHaveBeenCalledWith('p1', expect.objectContaining({ status: 'TERMINADA' }));
+    });
+
+    it('does not let a status carried from another view empty the queue of reviews, and says it is not used', async () => {
+      const { harness } = await render(
+        [inColumn('W-1', 'QA')],
+        ['task.write'],
+        '/projects/p1/review?status=PENDIENTE',
+      );
+      const root = harness.routeNativeElement!;
+
+      expect([
+        textsOf(root, '.review-item__id'),
+        textsOf(root, '.board-views__note'),
+        textsOf(root, '.board-toolbar mat-label').includes('Estado'),
+      ]).toEqual([['W-1'], ['Esta vista no usa: estado.'], false]);
+    });
+
+    it.each([
+      ['kanban', true],
+      ['list', true],
+      ['review', false],
+      ['agents', false],
+      ['waiting', false],
+      ['dependencies', false],
+      ['timeline', false],
+    ])('on the view "%s" offers "Exportar CSV": %s', async (view, offered) => {
+      const { harness } = await render([card()], ['task.write'], `/projects/p1/${view}`);
+
+      expect(exportButton(harness.routeNativeElement!) !== undefined).toBe(offered);
+    });
+
+    it('offers the export to a member who may only read the project', async () => {
+      const { harness } = await render([card()], []);
+
+      expect(exportButton(harness.routeNativeElement!)?.disabled).toBe(false);
+    });
+
+    it('exports every task the filters keep, those a column has folded away past its cap too', async () => {
+      const files: Blob[] = [];
+      Object.defineProperty(URL, 'createObjectURL', {
+        value: (blob: Blob) => (files.push(blob), 'blob:tasks'),
+        configurable: true,
+      });
+      Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+      const done = Array.from({ length: COLUMN_CAP + 3 }, (_, index) =>
+        inColumn(`D-${index}`, 'TERMINADA'),
+      );
+      const { harness } = await render(
+        [...done, inColumn('P-1', 'PENDIENTE')],
+        ['task.write'],
+        '/projects/p1/kanban?status=TERMINADA',
+      );
+
+      exportButton(harness.routeNativeElement!)!.click();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const rows = (await files[0].text()).trim().split('\r\n').slice(1);
+      expect(rows.map((row) => row.split(';')[0])).toEqual(done.map((task) => task.externalId));
     });
   });
 

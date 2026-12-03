@@ -2,6 +2,7 @@ import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cd
 import { LabelPipe } from '../../shared/label.pipe.js';
 import { ShortTitlePipe } from '../../shared/short-title.pipe.js';
 import { BoardViews } from '../../shared/board-views/board-views.js';
+import { ExportTasks } from '../../shared/export-tasks/export-tasks.js';
 import { TaskTable } from '../task-table/task-table.js';
 import { ReviewQueue } from '../review-queue/review-queue.js';
 import { NoteDialog } from '../../shared/note-dialog/note-dialog.js';
@@ -114,6 +115,7 @@ export const COLUMN_CAP = 8;
     MatSelectModule,
     TaskForm,
     BoardViews,
+    ExportTasks,
     TaskTable,
     ReviewQueue,
     AgentLanes,
@@ -244,9 +246,25 @@ export class Kanban implements OnInit {
   /** The columns opened past the cap (their list ids). */
   readonly expanded = signal<ReadonlySet<string>>(new Set());
 
-  readonly visibleCards = computed(() =>
-    sortCards(filterCards(this.cards(), this.filters()), this.sortBy()),
+  /** The queue of reviews is only the tasks in QA, so a status carried from another view does not apply to it. */
+  private readonly appliedFilters = computed<BoardFilters>(() =>
+    this.view() === 'review' ? { ...this.filters(), status: null } : this.filters(),
   );
+
+  /** The filters that are on and that this view cannot use, as the view switcher names them. */
+  readonly ignoredFilters = computed(() =>
+    this.view() === 'review' && this.filters().status ? ['estado'] : [],
+  );
+
+  readonly visibleCards = computed(() =>
+    sortCards(filterCards(this.cards(), this.appliedFilters()), this.sortBy()),
+  );
+
+  /** Which tasks "Exportar CSV" downloads (Roadmap TASK-53): the board's or the list's; the other views offer none. */
+  readonly exportSource = computed(() => {
+    const view = this.view();
+    return view === 'board' || view === 'list' ? view : null;
+  });
 
   /** Memoized — cdkDropList needs stable array references between change-detection runs. */
   readonly lanes = computed(() =>
@@ -314,6 +332,7 @@ export class Kanban implements OnInit {
     const filters = this.filters();
     return (
       filters.search.trim() !== '' ||
+      filters.status !== null ||
       filters.assigneeId !== null ||
       filters.priority !== null ||
       filters.phaseId !== null ||

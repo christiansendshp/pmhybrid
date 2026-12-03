@@ -298,6 +298,11 @@ describe('Task table (e2e, Roadmap TASK-18)', () => {
       ['q=alpha', ['TT-6']],
       ['q=tt-2', ['TT-2']],
       ['q=thing', ['TT-2']],
+      ['status=PENDIENTE', ['TT-3', 'TT-5', 'TT-6']],
+      ['status=QA', ['TT-2']],
+      ['status=ASIGNADA', []],
+      ['status=PENDIENTE&priority=MEDIUM', ['TT-5']],
+      ['status=TERMINADA&stale=1', []],
       ['priority=HIGH', ['TT-1']],
       ['assignee=__unassigned__', ['TT-3', 'TT-4', 'TT-5', 'TT-6']],
       ['blocked=1', ['TT-5']],
@@ -422,6 +427,7 @@ describe('Task table (e2e, Roadmap TASK-18)', () => {
       'stale=9000',
       'kind=ROBOT',
       'priority=URGENT',
+      'status=NOPE',
     ]) {
       const res = await request(server())
         .get(`/projects/${projectId}/task-table?${query}`)

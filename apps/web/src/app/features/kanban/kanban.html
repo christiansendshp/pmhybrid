@@ -16,12 +16,25 @@
                   : 'Kanban'
     }}
   </h2>
-  @if (!showCreateForm() && canWrite()) {
-    <button mat-flat-button type="button" (click)="openCreateForm()">Nueva tarea</button>
-  }
+  <div class="board-header__actions">
+    @if (exportSource(); as source) {
+      <app-export-tasks
+        [projectId]="projectId"
+        [source]="source"
+        [filters]="filters()"
+        [list]="list()"
+        [hierarchy]="hierarchy()"
+        [cards]="visibleCards()"
+        [listTotal]="listTotal()"
+      />
+    }
+    @if (!showCreateForm() && canWrite()) {
+      <button mat-flat-button type="button" (click)="openCreateForm()">Nueva tarea</button>
+    }
+  </div>
 </div>
 
-<app-board-views [params]="carriedParams()" />
+<app-board-views [params]="carriedParams()" [ignored]="ignoredFilters()" />
 
 @if (showCreateForm()) {
   <app-task-form
@@ -61,6 +74,21 @@
 
   @if (showToolbar()) {
     <div id="board-controls" class="board-toolbar__controls">
+      @if (view() !== 'review') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Estado</mat-label>
+          <mat-select
+            [ngModel]="filters().status"
+            (ngModelChange)="patchFilters({ status: $event })"
+          >
+            <mat-option [value]="null">Cualquier estado</mat-option>
+            @for (status of statuses; track status) {
+              <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Responsable</mat-label>
         <mat-select

@@ -93,6 +93,19 @@ describe('board (brief §15)', () => {
     expect(filterCards(cards, { ...NO_FILTERS, search: 'api', priority: 'LOW' })).toEqual([]);
   });
 
+  it('keeps only the tasks in the column asked for, with the other filters (Roadmap TASK-53)', () => {
+    const pending = card({ status: 'PENDIENTE', priority: 'HIGH' });
+    const review = card({ status: 'QA', priority: 'HIGH' });
+    const minorReview = card({ status: 'QA', priority: 'LOW' });
+    const cards = [pending, review, minorReview];
+
+    expect([
+      filterCards(cards, { ...NO_FILTERS, status: 'QA' }),
+      filterCards(cards, { ...NO_FILTERS, status: 'QA', priority: 'HIGH' }),
+      filterCards(cards, { ...NO_FILTERS, status: 'TERMINADA' }),
+    ]).toEqual([[review, minorReview], [review], []]);
+  });
+
   describe('the filters of Roadmap TASK-16', () => {
     const NOW = new Date('2026-10-14T12:00:00Z');
     const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000).toISOString();

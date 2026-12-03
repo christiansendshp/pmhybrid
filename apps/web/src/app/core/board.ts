@@ -15,6 +15,8 @@ export const UNASSIGNED = '__unassigned__';
 export interface BoardFilters {
   /** Matches the title or the Roadmap ID. */
   search: string;
+  /** Only the tasks in this column of the board (Roadmap TASK-53), or null for every column. */
+  status: TaskStatus | null;
   /** An actor id, `UNASSIGNED`, or null for everyone. */
   assigneeId: string | null;
   priority: TaskPriority | null;
@@ -35,6 +37,7 @@ export interface BoardFilters {
 
 export const NO_FILTERS: BoardFilters = {
   search: '',
+  status: null,
   assigneeId: null,
   priority: null,
   phaseId: null,
@@ -76,6 +79,9 @@ export function filterCards(
       !card.title.toLowerCase().includes(search) &&
       !(card.externalId ?? '').toLowerCase().includes(search)
     ) {
+      return false;
+    }
+    if (filters.status && card.status !== filters.status) {
       return false;
     }
     if (filters.assigneeId === UNASSIGNED ? card.assigneeActorId : false) {

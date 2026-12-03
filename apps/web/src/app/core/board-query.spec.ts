@@ -45,6 +45,7 @@ describe('the board view in a query string (Roadmap UX-02b)', () => {
     const view: BoardView = {
       filters: {
         search: 'a b',
+        status: 'EN_DESARROLLO',
         assigneeId: 'actor-1',
         priority: 'CRITICAL',
         phaseId: 'ph1',
@@ -102,6 +103,19 @@ describe('the board view in a query string (Roadmap UX-02b)', () => {
     expect(view.filters.divergentOnly).toBe(false);
     expect(view.filters.instantCloseOnly).toBe(false);
     expect(view.filters.reviewerId).toBeNull();
+  });
+
+  it('carries a status in the address, and ignores one the board has no column for (Roadmap TASK-53)', () => {
+    const params = viewToParams({ ...DEFAULT_VIEW, filters: { ...NO_FILTERS, status: 'QA' } });
+    const statusOf = (status: string) => paramsToView(fromRecord({ status })).filters.status;
+
+    expect([params, statusOf('QA'), statusOf('qa'), statusOf('HECHA'), statusOf('')]).toEqual([
+      { status: 'QA' },
+      'QA',
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('keeps the limits of the stale hours: an hour, and a year', () => {
@@ -197,6 +211,7 @@ describe('the filters as the table of tasks is asked for them (Roadmap TASK-18)'
     expect(
       filtersToTableQuery({
         search: '  sync  ',
+        status: 'QA',
         assigneeId: UNASSIGNED,
         priority: 'HIGH',
         phaseId: 'ph1',
@@ -210,6 +225,7 @@ describe('the filters as the table of tasks is asked for them (Roadmap TASK-18)'
       }),
     ).toEqual({
       q: 'sync',
+      status: 'QA',
       assignee: UNASSIGNED,
       priority: 'HIGH',
       phase: 'ph1',

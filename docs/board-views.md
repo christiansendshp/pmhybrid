@@ -13,7 +13,7 @@ change), **Lista** (`/projects/:id/list`), **En revisión** (`/projects/:id/revi
 **Línea de tiempo** (`/projects/:id/timeline`), each described below. Every link carries the filters of the view being
 left in its address, so the next view shows the same tasks; what only one view has (the board's grouping
 and column order, the list's order and page) is not carried. A view that cannot use a filter that is on
-says so in words under the switcher (none does today). The current view is marked as the current page,
+says so in words under the switcher (today the queue of reviews, with the status). The current view is marked as the current page,
 by weight and underline as well as by colour. A view is added to the switcher when it ships.
 
 Both views are one page: the same toolbar, the same filters, the same address and the same remembered
@@ -28,6 +28,7 @@ hand-edited or an old link still opens.
 | Parameter   | Meaning                                                             | Values                                                              |
 | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `q`         | Search by title or Roadmap ID                                       | any text                                                            |
+| `status`    | Only the tasks in this column of the board                          | `PENDIENTE`, `ASIGNADA`, `EN_DESARROLLO`, `QA`, `TERMINADA`         |
 | `assignee`  | Assignee                                                            | an actor id, or `__unassigned__`                                    |
 | `priority`  | Priority                                                            | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                 |
 | `phase`     | Phase                                                               | a phase id                                                          |
@@ -81,6 +82,33 @@ filters.
   disagreement. A task whose ledger says nothing about its stage never disagrees.
 - **Instant closes** (`instant`): the task was closed within the project's threshold of its first
   start in the ledger (Roadmap TASK-12).
+
+## Filter by status and export to CSV (Roadmap TASK-53)
+
+**Estado** (`status`) keeps the tasks of one column of the board and combines with every other filter.
+The board still draws its five columns, so a card can be dragged to another one; a card moved out of the
+status asked leaves the view, as with any filter. The queue of reviews is always the tasks in QA: it does
+not offer the filter, and says "Esta vista no usa: estado." when one is carried to it.
+
+**Exportar CSV**, on the board and on the list, downloads the tasks the filters keep and nothing else,
+as `tareas-<project>-<day>.csv`. It only reads, so any member who sees the project may use it.
+
+- From the **board**: every card the filters keep, column by column from left to right and in the order
+  each column shows, the cards folded away past the cap of a column included.
+- From the **list**: every page, not only the one on screen, in the order of the list (read in pages of
+  500 from `GET /projects/:id/task-table`).
+
+The file has one row per task and these columns: ID, Título, Estado, Prioridad, Responsable, Tipo de
+responsable, Modelo, Revisor, Fase, Épica, Avance (%), Bloqueada, Motivo del bloqueo, Vence, Fecha
+estimada, En la etapa desde, Actualizada. It is made for a spreadsheet set to Spanish: `;` between
+columns, CRLF between rows and a UTF-8 byte order mark. Days are written `YYYY-MM-DD`, moments
+`YYYY-MM-DD HH:mm` in the browser's time zone. A cell that starts as a formula would (`=`, `+`, `-`, `@`,
+a tab or a line break) is written with an apostrophe in front, so a title can never run in the
+spreadsheet that opens it.
+
+The file is not a snapshot of one instant: tasks that change while a long list is being read can move
+between pages. A task is never written twice, but one that moved back a page can be missing; exporting
+again reads it.
 
 ## What is waiting (the list, Roadmap TASK-32)
 
