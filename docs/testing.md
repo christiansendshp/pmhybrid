@@ -190,6 +190,8 @@ else again. So a spec counts only on this:
   instead of hoping the database holds it.
 - **A failure that only the filled database shows is a real one**: a long title that widens a page is fixed in the
   page, not by cleaning the data.
+- **A check that depends on the width of text forces the fraction it fears** (`a11y/mobile-layout.a11y.spec.ts`):
+  fonts differ between machines, and the runner of CI cut a fraction of a pixel off a link that showed whole here.
 - **The API it starts takes more requests a minute** (`RATE_LIMIT_PER_MINUTE` in `playwright.config.a11y.mts`,
   ADR-028): at the default of 100 for each route, a fast run is answered 429 and project pages fall back to the list
   of projects. Locally the suite reuses an API already running on port 3000, which keeps its own limit and its own

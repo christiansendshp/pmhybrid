@@ -45,8 +45,10 @@
   .board-views__list {
     flex-wrap: nowrap;
     overflow-x: auto;
-    // Room for the focus ring, which a scrolling box would cut.
+    // Room for the focus ring, which a scrolling box would cut. The view brought into sight keeps that
+    // room too: put flush against the edge, a rounded scroll position cut a fraction of a pixel off it.
     padding: var(--space-1);
+    scroll-padding-inline: var(--space-1);
 
     li {
       flex: none;

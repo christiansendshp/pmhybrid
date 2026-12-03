@@ -37,3 +37,11 @@ segments live in `docs/history/`.
 
 ## [2026-12-03T17:10:04Z] | claude-sonnet-5-5 | GAP-56 | IN_PROGRESS | Browser accessibility tests fail in CI
 - Summary: carried forward from docs/history/Agentslog-20261203-009.md at rotation
+
+## [2026-12-03T17:50:43Z] | claude-sonnet-5-5 | GAP-57 | IN_PROGRESS | A project page asks twice for its project and members
+- Summary: ask once for the project and its members when a project page opens
+- Verify: pending
+
+## [2026-12-03T18:02:15Z] | claude-sonnet-5-5 | GAP-56 | IN_PROGRESS | Browser accessibility tests fail in CI
+- Summary: CI run 47166511700 passed 106 and failed 2: the active board view was cut by a fraction of a pixel; fixing the row style
+- Verify: pending

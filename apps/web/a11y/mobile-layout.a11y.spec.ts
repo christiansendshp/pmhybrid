@@ -94,7 +94,31 @@ for (const width of [360, 390]) {
 
       const views = page.getByRole('navigation', { name: 'Vistas del tablero' });
 
-      await expect(views.getByRole('link', { name: 'Línea de tiempo' })).toBeInViewport({ ratio: 1 });
+      await expect(views.getByRole('link', { name: 'Línea de tiempo' })).toBeInViewport({
+        ratio: 1,
+      });
+    });
+
+    test('keeps it whole when its width is not a whole number of pixels (Roadmap GAP-56)', async ({
+      page,
+    }) => {
+      // Fonts differ between machines: a fraction added to every link stands in for them. Flush against
+      // the edge, a rounded scroll position left part of a pixel of the last link out of sight.
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.textContent =
+            '.board-views__link { padding-right: calc(var(--space-3) + 0.4px) !important; }';
+          document.head.append(style);
+        });
+      });
+      await page.goto(`/projects/${SEEDED_BOARD.id}/timeline`);
+
+      const views = page.getByRole('navigation', { name: 'Vistas del tablero' });
+
+      await expect(views.getByRole('link', { name: 'Línea de tiempo' })).toBeInViewport({
+        ratio: 1,
+      });
     });
 
     test('no column shows more cards than its cap, and offers the rest (Roadmap UX-02b)', async ({
