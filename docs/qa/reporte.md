@@ -44,8 +44,8 @@ escriben el estado en la fila, y resolver conservando el documento deja de dispu
 BUG-26 (ADR-032): `Sincronizar ahora` y su ruta piden `task.write`, así que un VIEWER ya no la tiene; y BUG-23
 (ADR-033): donde el proyecto exige revisor, el tablero lo pide antes de pasar la tarea a QA.
 
-**No queda ningún bug de la suite abierto.** Quedan dos escenarios `fixme` porque la UI no tiene el control: quitar
-a un miembro (A-02) y comentar una tarea (A-03).
+**No queda ningún bug de la suite abierto.** Queda un escenario `fixme` porque la UI no tiene el control: comentar
+una tarea (A-03). Quitar a un miembro (A-02) tiene control desde el 2026-12-03 (GAP-67) y es un recorrido real.
 
 **Lo que sigue en inglés después de BUG-22.** La UI traduce cada frase conocida de la API
 (`apps/web/src/app/core/api-messages.ts`, que hay que mantener al día con los mensajes de `apps/api/src`), las
@@ -63,15 +63,15 @@ desactivado").
 
 ## Supuestos y huecos de la UI
 
-| ID   | Qué se supuso                                                                                                                                                | Dónde         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| A-01 | El líder se fija después de crear el proyecto, en su Configuración: el formulario de creación no tiene ese campo                                             | Bloque 2      |
-| A-02 | No hay UI para quitar a un miembro de un proyecto: la baja del escenario "Cambio de equipo" es la desactivación en Equipo, y "Baja de miembro" queda `fixme` | Bloques 1 y 7 |
-| A-03 | No hay UI de comentarios: "Comentarios en tarea" queda `fixme`                                                                                               | Bloque 3      |
-| A-05 | `Sincronizar ahora` es una acción, y un VIEWER no debería tenerla (BUG-26, resuelto: ADR-032)                                                                | Bloque 4      |
-| A-12 | "Desaparece de asignaciones" = no figura entre las opciones de `Asignar a` ni tiene carril en `Por agente` (BUG-20, arreglado)                               | Bloque 1      |
-| A-14 | No hay UI para crear épicas: el sprint usa la épica sembrada Payments, y "cerrar la épica" es dejar todas sus tareas en TERMINADA                            | Bloque 7      |
-| A-15 | Asignar en la app no escribe ASIGNADA en el Roadmap (diseño documentado del paso 3 de la sincronización); fue la causa de BUG-29, arreglado (ADR-031)        | Bloque 7      |
+| ID   | Qué se supuso                                                                                                                                             | Dónde         |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| A-01 | El líder se fija después de crear el proyecto, en su Configuración: el formulario de creación no tiene ese campo                                          | Bloque 2      |
+| A-02 | No había UI para quitar a un miembro de un proyecto; resuelto el 2026-12-03 (GAP-67, ADR-036). "Cambio de equipo" sigue usando la desactivación en Equipo | Bloques 1 y 7 |
+| A-03 | No hay UI de comentarios: "Comentarios en tarea" queda `fixme`                                                                                            | Bloque 3      |
+| A-05 | `Sincronizar ahora` es una acción, y un VIEWER no debería tenerla (BUG-26, resuelto: ADR-032)                                                             | Bloque 4      |
+| A-12 | "Desaparece de asignaciones" = no figura entre las opciones de `Asignar a` ni tiene carril en `Por agente` (BUG-20, arreglado)                            | Bloque 1      |
+| A-14 | No hay UI para crear épicas: el sprint usa la épica sembrada Payments, y "cerrar la épica" es dejar todas sus tareas en TERMINADA                         | Bloque 7      |
+| A-15 | Asignar en la app no escribe ASIGNADA en el Roadmap (diseño documentado del paso 3 de la sincronización); fue la causa de BUG-29, arreglado (ADR-031)     | Bloque 7      |
 
 Comportamientos por diseño que la suite confirmó y no son bugs: las tareas creadas en la app reciben IDs
 `PMH-n` (`docs/domain-model.md`); el aviso de una entrada ilegible no le llega a la campana de quien sincronizó
@@ -105,10 +105,12 @@ claro cualquier test que reciba un 429.
 | El catálogo no deja sin nadie con `roles.manage`                                          | ADMIN                 | OK, con el aviso en español (BUG-22 arreglado)              |
 | Alta de miembro como QA: ve el proyecto (y no otro) y puede aprobar                       | ADMIN + miembro nuevo | OK                                                          |
 | Revocar el rol de proyecto le quita las acciones del rol                                  | ADMIN + miembro       | OK                                                          |
-| Baja de miembro: sus asignaciones y roles desaparecen de la UI                            | ADMIN                 | fixme (A-02: no hay control para quitar miembros)           |
+| Baja de miembro: sus asignaciones y roles desaparecen de la UI                            | ADMIN + miembro       | OK (GAP-67)                                                 |
+| Un DEVELOPER ve a los miembros sin control para quitarlos                                 | DEVELOPER             | OK                                                          |
 
 Corrida: 16 pasan (2 como falla esperada de BUG-20), 1 fixme; 1,5 min con setup. Con BUG-20 arreglado (2026-11-24):
-16 pasan, 1 fixme; 2,6 min con setup.
+16 pasan, 1 fixme; 2,6 min con setup. Con GAP-67 (2026-12-03) la baja de miembro dejó de ser `fixme` y se sumó el
+control ausente para un DEVELOPER: los 4 de `miembros.spec.ts` pasan.
 
 ### Bloque 2 — Proyectos (`specs/02-proyectos/`)
 
@@ -226,7 +228,7 @@ Corrida: 20 pasan dos veces seguidas (1 como falla esperada de BUG-28); 1,6 min 
 | **Sprint completo** (épica Payments [SUPUESTO A-14]): la PM crea dos tareas con dependencia, asigna una a un humano y otra a Codex; el desarrollador las lleva a QA; la QA rechaza una con motivo y aprueba la otra; el desarrollador ve el motivo, corrige y la reenvía; la PM aprueba lo que quedaba. Progreso: Payments 100 %; Panel: `0 QA`, `8 Terminada`; Informe: "Qué se terminó" nombra las dos; Roadmap: las tres filas en `TERMINADA`                                                        | PM, DEVELOPER, QA         | OK           |
 | **Trabajo mixto humano + agente**: la PM asigna una tarea a Codex; el agente la toma en los documentos (fila `EN_DESARROLLO`, Agentslog `IN_PROGRESS`) mientras la PM edita otra tarea en la UI (write-back en su fila); al sincronizar, el carril de Codex y la actividad de agentes la muestran; un título cambiado en los dos lados se resuelve con la versión del documento; el agente la termina (`TERMINADA` + `DONE`); la auditoría separa lo hecho en la app (la PM) de lo que vino del Roadmap | PM + agente (documentos)  | OK           |
 | El agente toma por los documentos una tarea asignada en la app, sin conflicto                                                                                                                                                                                                                                                                                                                                                                                                                           | PM + agente               | OK           |
-| **Cambio de equipo** [SUPUESTO A-02]: una desarrolladora deja una tarea EN DESARROLLO al 60 % y se va (desactivada en Equipo; ya no entra); la PM la reasigna al desarrollador; la tarea sigue EN DESARROLLO, al 60 %, con el historial de quien la empezó y la reasignación                                                                                                                                                                                                                            | ADMIN, PM, DEVELOPER      | OK           |
+| **Cambio de equipo**: una desarrolladora deja una tarea EN DESARROLLO al 60 % y se va (desactivada en Equipo; ya no entra); la PM la reasigna al desarrollador; la tarea sigue EN DESARROLLO, al 60 %, con el historial de quien la empezó y la reasignación                                                                                                                                                                                                                                            | ADMIN, PM, DEVELOPER      | OK           |
 | **Visibilidad por rol** en Mobile App: VIEWER, QA, DEVELOPER y PM ven `Nueva tarea`, `Aprobar`, `Editar tarea` y `Quitar tarea` según su rol, la configuración en solo lectura y las vistas de lectura                                                                                                                                                                                                                                                                                                  | VIEWER, QA, DEVELOPER, PM | OK (4 tests) |
 | **Visibilidad por rol**: un miembro de otro proyecto no ve Website Relaunch en Mis proyectos, el Panel, Carga de trabajo ni por dirección                                                                                                                                                                                                                                                                                                                                                               | Miembro de otro proyecto  | OK           |
 

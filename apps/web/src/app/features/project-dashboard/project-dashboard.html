@@ -88,8 +88,12 @@
   <p role="alert">{{ roleErrorMessage() }}</p>
 }
 
+@if (removalError()) {
+  <p role="alert">{{ removalError() }}</p>
+}
+
 <section class="members" aria-labelledby="members-heading">
-  <h2 id="members-heading" class="members__heading">
+  <h2 #membersHeading id="members-heading" class="members__heading" tabindex="-1">
     @if (viewport.compact()) {
       <button
         type="button"
@@ -157,6 +161,56 @@
                 </button>
               </div>
             }
+
+            @if (canRemove(member)) {
+              @if (confirmingRemoval() === member.actorId) {
+                <div
+                  class="members__confirm"
+                  role="group"
+                  [attr.aria-label]="'Confirmar quitar a ' + member.actor.displayName"
+                >
+                  <p>
+                    ¿Quitar a {{ member.actor.displayName }}? Pierde el acceso a este proyecto y los
+                    roles que tenía en él. Sus tareas abiertas quedan sin responsable, también en el
+                    Roadmap: las ASIGNADA vuelven a PENDIENTE y las que ya están en curso conservan
+                    su estado. Las terminadas no cambian.
+                    @if (project()?.lead?.id === member.actorId) {
+                      El proyecto queda sin responsable.
+                    }
+                  </p>
+                  <button
+                    mat-flat-button
+                    class="members__remove-confirm"
+                    type="button"
+                    [disabled]="removing()"
+                    (click)="removeMember(member)"
+                  >
+                    {{ removing() ? 'Quitando…' : 'Quitar del proyecto' }}
+                  </button>
+                  <button
+                    #keepButton
+                    mat-button
+                    type="button"
+                    [disabled]="removing()"
+                    (click)="cancelRemoval(member)"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              } @else {
+                <button
+                  #removeButton
+                  mat-button
+                  type="button"
+                  [attr.data-actor]="member.actorId"
+                  [attr.aria-label]="'Quitar a ' + member.actor.displayName + ' del proyecto'"
+                  [disabled]="removing()"
+                  (click)="askRemoval(member)"
+                >
+                  Quitar
+                </button>
+              }
+            }
           </li>
         }
       </ul>
@@ -200,6 +254,8 @@
     </div>
   }
 </section>
+
+<p class="members-notice meta-text" role="status">{{ removalNotice() }}</p>
 
 <nav class="tab-nav" aria-label="Secciones del proyecto" appScrollCue>
   @for (tab of tabs; track tab.path) {

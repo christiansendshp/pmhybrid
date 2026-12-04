@@ -6,15 +6,15 @@ import {
   uniqueSuffix,
   useRole,
 } from '../../fixtures/test';
+import { createAndAssign } from '../../fixtures/flows';
 import { KanbanPage } from '../../pages/kanban.page';
 import { ProjectShell } from '../../pages/project-shell.page';
 import { TeamPage } from '../../pages/team.page';
-import { MOBILE, WEBSITE } from '../../personas/personas';
+import { MOBILE, PERSONAS, WEBSITE } from '../../personas/personas';
 
 /**
- * Bloque 1 — Miembros de un proyecto. Se suman y reciben roles desde el
- * header del proyecto (no desde su Configuración); quitar a un miembro no
- * tiene control en la UI (mapa funcional A-02).
+ * Bloque 1 — Miembros de un proyecto. Se suman, reciben roles y se quitan desde
+ * el header del proyecto (no desde su Configuración).
  */
 resetBeforeAll();
 useRole('admin');
@@ -96,8 +96,53 @@ test('revocar el rol de proyecto le quita al miembro las acciones de ese rol', a
   await own.context().close();
 });
 
-test.fixme('baja de miembro: al quitarlo, sus asignaciones y roles en el proyecto desaparecen de la UI', async () => {
-  // Sin UI: el header no tiene control para quitar a un miembro (ProjectsService.removeMember
-  // no tiene llamador). La API lo hace (BUG-08, apps/api/test/member-removal.e2e-spec.ts).
-  // Mapa funcional A-02.
+test('baja de miembro: al quitarlo, sus asignaciones y roles en el proyecto desaparecen de la UI', async ({
+  page,
+  browser,
+}) => {
+  const suffix = uniqueSuffix();
+  const person = {
+    name: `Miembro Saliente ${suffix}`,
+    email: `e2e-baja-${suffix}@pmhybrid.local`,
+    password: PASSWORD,
+  };
+  const title = `Tarea de quien sale ${suffix}`;
+  const shell = new ProjectShell(page);
+  const kanban = new KanbanPage(page);
+  await test.step('Dada una persona DEVELOPER de Website Relaunch con una tarea asignada', async () => {
+    const team = new TeamPage(page);
+    await team.goto();
+    await team.addPerson(person);
+    await shell.goto(WEBSITE.id);
+    await shell.addMember(person.name, 'DEVELOPER');
+    await createAndAssign(page, WEBSITE.id, title, person.name);
+    await kanban.goto(WEBSITE.id);
+    await expect(kanban.cardIn('ASIGNADA', title)).toContainText(person.name);
+  });
+  await test.step('Cuando el ADMIN la quita desde el header del proyecto y confirma', async () => {
+    await shell.removeMember(person.name);
+  });
+  await test.step('Entonces el tablero que tiene delante muestra la tarea PENDIENTE y sin su nombre', async () => {
+    await expect(kanban.cardIn('PENDIENTE', title)).toBeVisible();
+    await expect(kanban.card(title)).not.toContainText(person.name);
+  });
+  await test.step('Y ella ya no ve el proyecto', async () => {
+    const own = await signInFresh(browser, person.email, person.password);
+    await expect(own.getByRole('heading', { name: 'Panel', level: 1 })).toBeVisible();
+    await own
+      .getByRole('navigation', { name: 'Navegación principal' })
+      .getByRole('link', { name: 'Mis proyectos' })
+      .click();
+    await expect(own.getByText('Todavía no eres miembro de ningún proyecto.')).toBeVisible();
+    await own.context().close();
+  });
+});
+
+test('un DEVELOPER ve a los miembros del proyecto sin control para quitarlos', async ({ as }) => {
+  const page = await as('dev');
+  await new KanbanPage(page).goto(WEBSITE.id);
+  const shell = new ProjectShell(page);
+  await expect(shell.memberItem(PERSONAS.pm.displayName)).toBeVisible();
+
+  await expect(shell.members.getByRole('button', { name: /^Quitar a / })).toHaveCount(0);
 });

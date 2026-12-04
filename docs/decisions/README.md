@@ -41,3 +41,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-033](ADR-033-the-board-asks-for-the-reviewer-before-qa.md)                  | 2026-12-03 | CONFIRMED | The board asks for the reviewer before a move to QA                                     |
 | [ADR-034](ADR-034-a-removed-member-leaves-the-roadmap-owner.md)                  | 2026-12-03 | CONFIRMED | A removed member leaves the owner of the rows they held                                 |
 | [ADR-035](ADR-035-tests-are-type-checked-by-their-own-command.md)                | 2026-12-03 | CONFIRMED | Tests, seed, scripts and Playwright suites are type-checked by pnpm typecheck           |
+| [ADR-036](ADR-036-nobody-removes-themselves-from-the-project-header.md)          | 2026-12-03 | CONFIRMED | The project header removes any member but the person signed in                          |

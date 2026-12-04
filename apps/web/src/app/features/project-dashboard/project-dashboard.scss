@@ -82,6 +82,33 @@
   max-width: 100%;
 }
 
+.members__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 24rem;
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.members__remove-confirm {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+/* Empty until a member is removed, and then it takes no room (Roadmap GAP-67). */
+.members-notice {
+  margin: 0;
+
+  &:not(:empty) {
+    margin-bottom: var(--space-4);
+  }
+}
+
 /* Never wider than the row it is in: at phone width two of them and a button did not fit, and the page scrolled sideways (Roadmap UX-02a). */
 .members__select {
   width: min(14rem, 100%);

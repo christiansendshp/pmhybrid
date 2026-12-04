@@ -1,5 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,10 +18,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { actorKindLabel } from '../../core/actor-kind.js';
 import { Actor, ActorsService } from '../../core/actors.service.js';
 import { translateApiMessage } from '../../core/api-messages.js';
+import { AuthService } from '../../core/auth.service.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { ProjectContext } from '../../core/project-context.js';
 import { ProjectMembers } from '../../core/project-members.js';
-import { Project, ProjectsService } from '../../core/projects.service.js';
+import { Project, ProjectMember, ProjectsService } from '../../core/projects.service.js';
 import { Role, RoleAssignment, RolesService } from '../../core/roles.service.js';
 import { syncNeedsAttention, syncStatusLabel } from '../../core/sync-status.js';
 import { SyncRun, SynchronizationService } from '../../core/synchronization.service.js';
@@ -44,6 +56,8 @@ export class ProjectDashboard implements OnInit {
   private readonly synchronizationService = inject(SynchronizationService);
   private readonly context = inject(ProjectContext);
   private readonly projectMembers = inject(ProjectMembers);
+  private readonly authService = inject(AuthService);
+  private readonly injector = inject(Injector);
 
   readonly tabs = [
     { label: 'Kanban', path: 'kanban' },
@@ -64,7 +78,13 @@ export class ProjectDashboard implements OnInit {
 
   readonly project = this.context.project;
   readonly members = this.projectMembers.list;
-  readonly candidateActors = signal<Actor[]>([]);
+  /** Everyone there is, as read when the header opened: who may join comes out of it. */
+  private readonly everyone = signal<Actor[]>([]);
+  /** Not a member yet, and active: the API rejects the rest, so they are never offered. */
+  readonly candidateActors = computed(() => {
+    const memberActorIds = new Set(this.members().map((m) => m.actorId));
+    return this.everyone().filter((a) => a.isActive && !memberActorIds.has(a.id));
+  });
   readonly canManageMembers = signal(false);
   readonly selectedActorId = signal<string | null>(null);
   /** Role picked in the same "add a member" form — optional, assigned right after the member is added. */
@@ -103,6 +123,18 @@ export class ProjectDashboard implements OnInit {
   /** One pending role-to-assign selection per member row, keyed by actorId. */
   private readonly selectedRoleByActor = signal<Record<string, string | null>>({});
 
+  /** The member whose removal is being asked about, by actorId (Roadmap GAP-67). */
+  readonly confirmingRemoval = signal<string | null>(null);
+  readonly removing = signal(false);
+  readonly removalError = signal<string | null>(null);
+  /** What the last removal did, said where a screen reader hears it. */
+  readonly removalNotice = signal('');
+  private readonly membersHeading = viewChild<ElementRef<HTMLElement>>('membersHeading');
+  private readonly keepButton = viewChild('keepButton', { read: ElementRef<HTMLButtonElement> });
+  private readonly removeButtons = viewChildren('removeButton', {
+    read: ElementRef<HTMLButtonElement>,
+  });
+
   private get projectId(): string {
     return this.route.snapshot.paramMap.get('projectId')!;
   }
@@ -120,7 +152,7 @@ export class ProjectDashboard implements OnInit {
     void this.loadLastSyncRun(projectId);
     // The route read the project before this page opened.
     const project = this.route.snapshot.data['project'] as Project;
-    const [members, permissions, users, agents, roles, assignments] = await Promise.all([
+    const [, permissions, users, agents, roles, assignments] = await Promise.all([
       this.projectMembers.load(projectId),
       this.projectsService.myPermissions(projectId),
       this.actorsService.listUsers(),
@@ -136,12 +168,7 @@ export class ProjectDashboard implements OnInit {
     this.canManageRoles.set(permissions.includes('project.roles.manage'));
     this.projectRoles.set(roles.filter((r) => r.scope === 'PROJECT'));
     this.roleAssignments.set(assignments);
-
-    // Inactive actors can't join a project (the API rejects them), so they're never offered.
-    const memberActorIds = new Set(members.map((m) => m.actorId));
-    this.candidateActors.set(
-      [...users, ...agents].filter((a) => a.isActive && !memberActorIds.has(a.id)),
-    );
+    this.everyone.set([...users, ...agents]);
   }
 
   /** The header shows the last run from the moment it opens, not only after "Sincronizar ahora" was pressed. */
@@ -235,8 +262,68 @@ export class ProjectDashboard implements OnInit {
 
     this.selectedActorId.set(null);
     this.selectedNewMemberRoleId.set(null);
-    const members = await this.projectMembers.reload(this.projectId);
-    const memberActorIds = new Set(members.map((m) => m.actorId));
-    this.candidateActors.set(this.candidateActors().filter((a) => !memberActorIds.has(a.id)));
+    await this.projectMembers.reload(this.projectId);
+  }
+
+  /** Nobody takes themselves out from here: they would lose the project the page is of (ADR-036). */
+  canRemove(member: ProjectMember): boolean {
+    return this.canManageMembers() && member.actorId !== this.authService.currentActor()?.id;
+  }
+
+  askRemoval(member: ProjectMember): void {
+    this.removalError.set(null);
+    this.removalNotice.set('');
+    this.confirmingRemoval.set(member.actorId);
+    this.focusAfterRender(() => this.keepButton());
+  }
+
+  cancelRemoval(member: ProjectMember): void {
+    this.removalError.set(null);
+    this.confirmingRemoval.set(null);
+    this.focusAfterRender(() =>
+      this.removeButtons().find(
+        (button) => button.nativeElement.dataset['actor'] === member.actorId,
+      ),
+    );
+  }
+
+  /** Takes a member out of the project: their roles go with them and their open tasks are left unassigned (BUG-08). */
+  async removeMember(member: ProjectMember): Promise<void> {
+    const name = member.actor.displayName;
+    this.removing.set(true);
+    this.removalError.set(null);
+    try {
+      await this.projectsService.removeMember(this.projectId, member.actorId);
+    } catch (error) {
+      this.removalError.set(describeHttpError(error, `No se pudo quitar a ${name}.`));
+      this.removing.set(false);
+      return;
+    }
+    // The API takes the lead away with the membership.
+    this.context.project.update((project) =>
+      project?.lead?.id === member.actorId ? { ...project, lead: null } : project,
+    );
+    // The section in view (the board) reads its tasks again: theirs were just left unassigned.
+    this.context.synced.update((count) => count + 1);
+    try {
+      await this.projectMembers.reload(this.projectId);
+      this.roleAssignments.set(await this.rolesService.listAssignments(this.projectId));
+    } catch (error) {
+      this.removalError.set(
+        describeHttpError(
+          error,
+          'Se quitó, pero la lista no se pudo actualizar: recarga la página.',
+        ),
+      );
+    }
+    this.confirmingRemoval.set(null);
+    this.removing.set(false);
+    this.removalNotice.set(`${name} ya no es miembro del proyecto.`);
+    // The button that asked is gone with the row.
+    this.focusAfterRender(() => this.membersHeading());
+  }
+
+  private focusAfterRender(target: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(() => target()?.nativeElement.focus(), { injector: this.injector });
   }
 }

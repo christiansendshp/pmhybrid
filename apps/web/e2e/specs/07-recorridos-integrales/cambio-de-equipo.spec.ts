@@ -8,9 +8,8 @@ import { MOBILE, PERSONAS } from '../../personas/personas';
 
 /**
  * Bloque 7 — "Cambio de equipo": alguien se va a mitad de sprint con una
- * tarea EN DESARROLLO. [SUPUESTO A-02] La UI no tiene cómo quitar a un
- * miembro de un proyecto; la baja que sí tiene es la desactivación en Equipo,
- * y es la que usa este recorrido.
+ * tarea EN DESARROLLO. La baja de este recorrido es la desactivación en Equipo
+ * (deja la organización); quitarlo solo de un proyecto está en miembros.spec.ts.
  */
 resetBeforeAll();
 

@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 260
-- Latest verification: `long-titles repeated 8 times 49 passed (before: 1 failed of 19 repeated 3 times, and 2 of 2 whole runs); a11y on spare ports 108 passed with runtime-config left to CI; VALIDAR green (api 1106 and web 894 unit, 791 e2e)` (2026-12-03)
+- Verified capabilities: 261
+- Latest verification: `16 new header specs (15 red before); VALIDAR green (api 1106 and web 910 unit, 791 e2e); UI suite blocks 1 and 7: 27 passed with the removal journey now real; a11y on spare ports 108 passed, runtime-config left to CI; screenshots at 1440 and 375 px` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -275,3 +275,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-36 | A run that linked ledger entries relinks its project once committed, so a name changed meanwhile does not keep the old link | agent-ledger-link e2e 11 (the 2 new ones fail without the fix; first version of one deadlocked under parallel files and was rewritten to change names straight in the database); VALIDAR green: unit api 1106 + web 894, e2e 791 | log:BUG-36 | 2026-12-03 |
 | GAP-66 | The board and the shell build without style budget warnings: a card's facts and the header's notifications are components with their own styles | ng build prints no style budget warning with the budget unchanged; computed styles and boxes of header, board, hover, focus, notifications and grouped views at 1280 and 375 px show 0 differences; VALIDAR green (api 1106 and web 894 unit, 791 e2e); UI suite 95 passed, 2 fixme; a11y on spare ports 107 passed plus one that passes alone (GAP-69), runtime-config left to CI | log:GAP-66 | 2026-12-03 |
 | GAP-69 | The accessibility tests that intercept requests wait for their handlers, so one test no longer fails the next | long-titles repeated 8 times 49 passed (before: 1 failed of 19 repeated 3 times, and 2 of 2 whole runs); a11y on spare ports 108 passed with runtime-config left to CI; VALIDAR green (api 1106 and web 894 unit, 791 e2e) | log:GAP-69 | 2026-12-03 |
+| GAP-67 | Whoever manages members removes one from the project header, after a confirmation that says what happens to their roles and open tasks | 16 new header specs (15 red before); VALIDAR green (api 1106 and web 910 unit, 791 e2e); UI suite blocks 1 and 7: 27 passed with the removal journey now real; a11y on spare ports 108 passed, runtime-config left to CI; screenshots at 1440 and 375 px | log:GAP-67 | 2026-12-04 |

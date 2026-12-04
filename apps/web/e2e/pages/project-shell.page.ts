@@ -21,7 +21,7 @@ export type ProjectTab =
  * The header every project page renders inside (`/projects/:id/...`): the
  * project's name (h1), the sync line and its button, the members with their
  * roles, and the tabs. Members and project roles are managed here, not in the
- * project's settings; there is no control to remove a member.
+ * project's settings.
  */
 export class ProjectShell {
   readonly title: Locator;
@@ -95,6 +95,14 @@ export class ProjectShell {
     const item = this.memberItem(displayName);
     await item.getByRole('button', { name: `Revocar ${roleName}` }).click();
     await expect(item.getByRole('button', { name: `Revocar ${roleName}` })).toHaveCount(0);
+  }
+
+  /** Takes a member out of the project, answering the confirmation the header asks (GAP-67). */
+  async removeMember(displayName: string): Promise<void> {
+    const item = this.memberItem(displayName);
+    await item.getByRole('button', { name: `Quitar a ${displayName} del proyecto` }).click();
+    await item.getByRole('button', { name: 'Quitar del proyecto', exact: true }).click();
+    await expect(item).toHaveCount(0);
   }
 
   tab(name: string): Locator {

@@ -4,6 +4,8 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Actor, ActorsService } from '../../core/actors.service.js';
+import { AuthService } from '../../core/auth.service.js';
+import { ProjectContext } from '../../core/project-context.js';
 import { Project, ProjectMember, ProjectsService } from '../../core/projects.service.js';
 import { Role, RoleAssignment, RolesService } from '../../core/roles.service.js';
 import { SynchronizationService } from '../../core/synchronization.service.js';
@@ -100,8 +102,10 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     listMembers: ReturnType<typeof vi.fn>;
     myPermissions: ReturnType<typeof vi.fn>;
     addMember: ReturnType<typeof vi.fn>;
+    removeMember: ReturnType<typeof vi.fn>;
   };
   let permissions: string[];
+  let signedInId: string;
   let routeData: { project: Project };
   let triggerSync: ReturnType<typeof vi.fn>;
   let listSyncRuns: ReturnType<typeof vi.fn>;
@@ -111,6 +115,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     listSyncRuns = vi.fn().mockResolvedValue([]);
     permissions = ['project.roles.manage', 'project.members.manage'];
     routeData = { project: PROJECT };
+    signedInId = 'a9';
     rolesService = {
       listRoles: vi.fn().mockResolvedValue([devRole, qaRole, adminGlobalRole]),
       listAssignments: vi.fn().mockResolvedValue([assignment({ id: 'ar1', roleId: 'r-dev' })]),
@@ -122,6 +127,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
       // Reads `permissions` lazily so a test can reassign it after beforeEach runs.
       myPermissions: vi.fn().mockImplementation(() => Promise.resolve(permissions)),
       addMember: vi.fn().mockResolvedValue(member(carla)),
+      removeMember: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -138,6 +144,7 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
           },
         },
         { provide: ProjectsService, useValue: projectsService },
+        { provide: AuthService, useValue: { currentActor: () => ({ id: signedInId }) } },
         {
           provide: ActorsService,
           useValue: {
@@ -410,6 +417,171 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
 
     expect(component.loadError()).toBe('Something broke');
     expect(fixture.nativeElement.textContent).toContain('Something broke');
+  });
+
+  describe('removing a member (Roadmap GAP-67)', () => {
+    const NAME = 'Carla Díaz';
+
+    beforeEach(() => {
+      // Carla is a member until the list is read again.
+      projectsService.listMembers.mockResolvedValueOnce([member(ana), member(carla)]);
+    });
+
+    const offered = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('button[aria-label^="Quitar a "]'));
+    const offer = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>(`button[aria-label="Quitar a ${NAME} del proyecto"]`);
+    const confirmation = (root: HTMLElement) =>
+      root.querySelector<HTMLElement>(`[role="group"][aria-label="Confirmar quitar a ${NAME}"]`);
+    const answer = (root: HTMLElement, label: string) =>
+      Array.from(confirmation(root)!.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label,
+      )!;
+    const words = (element: Element) => element.textContent!.replace(/\s+/g, ' ').trim();
+
+    async function open() {
+      const { fixture, component } = await render();
+      const root = fixture.nativeElement as HTMLElement;
+      const settle = async () => {
+        await new Promise((resolve) => setTimeout(resolve));
+        fixture.detectChanges();
+        await fixture.whenStable();
+      };
+      return { fixture, component, root, settle };
+    }
+
+    async function ask() {
+      const page = await open();
+      offer(page.root)!.click();
+      await page.settle();
+      return page;
+    }
+
+    async function confirm() {
+      const page = await ask();
+      answer(page.root, 'Quitar del proyecto').click();
+      await page.settle();
+      return page;
+    }
+
+    it('offers nothing without project.members.manage', async () => {
+      permissions = ['project.roles.manage'];
+      const { root } = await open();
+
+      expect(offered(root)).toHaveLength(0);
+    });
+
+    it('offers it for every member but the person signed in (ADR-036)', async () => {
+      signedInId = 'a1';
+      const { root } = await open();
+
+      expect(offered(root).map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Quitar a Carla Díaz del proyecto',
+      ]);
+    });
+
+    it('asks first, saying what happens to their roles and their open tasks', async () => {
+      const { root } = await ask();
+
+      expect(words(confirmation(root)!)).toContain(
+        'Pierde el acceso a este proyecto y los roles que tenía en él. Sus tareas abiertas quedan ' +
+          'sin responsable, también en el Roadmap: las ASIGNADA vuelven a PENDIENTE y las que ya ' +
+          'están en curso conservan su estado. Las terminadas no cambian.',
+      );
+    });
+
+    it('leaves the keyboard on "Cancelar" while it asks', async () => {
+      const { root } = await ask();
+
+      expect(document.activeElement).toBe(answer(root, 'Cancelar'));
+    });
+
+    it('warns that the project is left without a lead when the member leads it', async () => {
+      routeData.project = { ...PROJECT, lead: { id: 'a2', displayName: NAME, kind: 'HUMAN' } };
+      const { root } = await ask();
+
+      expect(words(confirmation(root)!)).toContain('El proyecto queda sin responsable.');
+    });
+
+    it('says nothing about the lead for a member who is not it', async () => {
+      const { root } = await ask();
+
+      expect(words(confirmation(root)!)).not.toContain('El proyecto queda sin responsable.');
+    });
+
+    it('removes nobody on cancel', async () => {
+      const { root, settle } = await ask();
+
+      answer(root, 'Cancelar').click();
+      await settle();
+
+      expect(projectsService.removeMember).not.toHaveBeenCalled();
+    });
+
+    it('gives the keyboard back to the button that asked on cancel', async () => {
+      const { root, settle } = await ask();
+
+      answer(root, 'Cancelar').click();
+      await settle();
+
+      expect(document.activeElement).toBe(offer(root));
+    });
+
+    it('removes that member from this project on confirm', async () => {
+      await confirm();
+
+      expect(projectsService.removeMember).toHaveBeenCalledWith('p1', 'a2');
+    });
+
+    it('takes the member off the list and offers them to be added again', async () => {
+      const { component, root } = await confirm();
+
+      expect(offer(root)).toBeNull();
+      expect(component.candidateActors().map((candidate) => candidate.id)).toEqual(['a2']);
+    });
+
+    it('reads the project roles again, since the removal revoked theirs', async () => {
+      await confirm();
+
+      expect(rolesService.listAssignments).toHaveBeenCalledTimes(2);
+    });
+
+    it('has the section in view read its tasks again', async () => {
+      const { fixture } = await confirm();
+
+      expect(fixture.debugElement.injector.get(ProjectContext).synced()).toBe(1);
+    });
+
+    it('shows the project without a lead once its lead is removed', async () => {
+      routeData.project = { ...PROJECT, lead: { id: 'a2', displayName: NAME, kind: 'HUMAN' } };
+      const { root } = await confirm();
+
+      expect(words(root)).toContain('Responsable: sin asignar');
+    });
+
+    it('says that it happened', async () => {
+      const { root } = await confirm();
+
+      expect(words(root.querySelector('.members-notice')!)).toBe(
+        'Carla Díaz ya no es miembro del proyecto.',
+      );
+    });
+
+    it('moves the keyboard to the members heading, the button being gone', async () => {
+      const { root } = await confirm();
+
+      expect(document.activeElement).toBe(root.querySelector('#members-heading'));
+    });
+
+    it('keeps the member, and says why, when the API refuses', async () => {
+      projectsService.removeMember.mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 403, error: { message: 'Not allowed here' } }),
+      );
+      const { root } = await confirm();
+
+      expect(words(root.querySelector('[role="alert"]')!)).toContain('Not allowed here');
+      expect(confirmation(root)).not.toBeNull();
+    });
   });
 
   describe('members on a phone (Roadmap UX-02b)', () => {
