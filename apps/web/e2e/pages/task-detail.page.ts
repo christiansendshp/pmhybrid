@@ -21,6 +21,7 @@ export class TaskDetailPage {
   readonly subtasks: Locator;
   readonly dependencies: Locator;
   readonly history: Locator;
+  readonly comments: Locator;
   readonly details: Locator;
 
   constructor(readonly page: Page) {
@@ -33,6 +34,7 @@ export class TaskDetailPage {
     this.subtasks = this.section('Subtareas');
     this.dependencies = this.section('Dependencias');
     this.history = this.section('Historial');
+    this.comments = this.section('Comentarios');
     this.details = this.section('Detalles');
   }
 
@@ -74,6 +76,17 @@ export class TaskDetailPage {
     }).toPass();
     await option.click();
     await this.assignee.getByRole('button', { name: 'Asignar', exact: true }).click();
+  }
+
+  comment(text: string): Locator {
+    return this.comments.getByRole('listitem').filter({ hasText: text });
+  }
+
+  /** Writes a comment on the task, as any member of its project may (GAP-68). */
+  async addComment(text: string): Promise<void> {
+    await this.comments.getByRole('textbox', { name: 'Comentario' }).fill(text);
+    await this.comments.getByRole('button', { name: 'Comentar' }).click();
+    await expect(this.comment(text)).toBeVisible();
   }
 
   transitionButton(label: string): Locator {

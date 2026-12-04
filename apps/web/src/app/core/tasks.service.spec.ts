@@ -49,6 +49,16 @@ describe('TasksService: what the review queue needs (Roadmap TASK-19)', () => {
     request.flush({ id: 'c1' });
     await result;
   });
+
+  it("reads a task's comments", async () => {
+    const result = service.listComments('p1', 't1');
+
+    const request = backend.expectOne(`${url}/t1/comments`);
+    request.flush([{ id: 'c1' }]);
+
+    expect(request.request.method).toBe('GET');
+    expect(await result).toEqual([{ id: 'c1' }]);
+  });
 });
 
 describe('TasksService.table (Roadmap TASK-18)', () => {

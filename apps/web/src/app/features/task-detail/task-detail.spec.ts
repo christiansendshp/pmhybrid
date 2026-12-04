@@ -117,6 +117,7 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
   let listAudit: ReturnType<typeof vi.fn>;
   let listForProject: ReturnType<typeof vi.fn>;
   let reviewers: ReturnType<typeof vi.fn>;
+  let listComments: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     getById = vi.fn();
@@ -141,6 +142,7 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
     listAudit = vi.fn();
     listForProject = vi.fn().mockResolvedValue([]);
     reviewers = vi.fn().mockResolvedValue([]);
+    listComments = vi.fn().mockResolvedValue([]);
     TestBed.configureTestingModule({
       providers: [
         ProjectContext,
@@ -157,6 +159,7 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
         {
           provide: TasksService,
           useValue: {
+            listComments,
             getById,
             transition,
             update,
@@ -216,6 +219,25 @@ describe('TaskDetail — details, editing, removal, history and agent activity (
     expect(text()).toContain('En curso — Started the API');
     expect(text()).toContain('Demo Human — Cambio de estado (Aplicación)');
     expect(text()).toContain('Estado: PENDIENTE → ASIGNADA');
+  });
+
+  it("shows the task's comments (Roadmap GAP-68)", async () => {
+    getById.mockResolvedValue(taskDetail());
+    listAudit.mockResolvedValue([]);
+    listComments.mockResolvedValue([
+      {
+        id: 'c1',
+        taskId: 't1',
+        authorActorId: 'a1',
+        body: 'The contract changed',
+        createdAt: '2026-10-05T12:30:00.000Z',
+        author: { id: 'a1', displayName: 'Demo Human', kind: 'HUMAN' },
+      },
+    ]);
+
+    const { text } = await render();
+
+    expect(text()).toContain('The contract changed');
   });
 
   it('shows why a blocked task is blocked, and what it waits for, as visible text (Roadmap UX-03c1)', async () => {

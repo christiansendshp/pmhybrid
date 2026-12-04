@@ -67,7 +67,6 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| GAP-68 | Task page neither shows nor adds comments | P2 | — | Task comments have a REST endpoint and an MCP tool (GAP-31) and the task page shows none of them (known-limitations, mapa-funcional A-03; UI e2e `test.fixme`). Acceptance check: the task page lists a task's comments with author and time and lets whoever the API allows add one; the fixme becomes a real test. | TODO | — | — | — |
 
 ## Out of scope
 

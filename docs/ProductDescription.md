@@ -53,6 +53,7 @@
 |---|---|---|
 | Create project | User registers a project (name, repo, docsPath) -> project appears in My Projects, docs are read | CONFIRMED |
 | Browse own projects | A member opens My Projects -> the 50 newest of their projects, each with its summary, and "Mostrar N más" for the rest; there is no search of that list (ADR-029) | CONFIRMED |
+| Comment on a task | A member of the project writes on the task page -> the comment shows there with its author and time; the assignee is notified; it lives in PM Hub only, in no document | CONFIRMED |
 | Remove a member | Whoever holds `project.members.manage` presses "Quitar" on a member of the project header and confirms -> their roles there are revoked and their open tasks are left unassigned; nobody removes themselves from there (ADR-036) | CONFIRMED |
 | Sync roadmap | Scheduled tick or manual "Sincronizar ahora" -> Roadmap.md/Agentslog.md parsed, tasks/log events reconciled into Postgres | CONFIRMED |
 | Assign & work a task | Task created/assigned -> moves PENDIENTE -> ASIGNADA -> EN_DESARROLLO -> QA -> TERMINADA on the Kanban | CONFIRMED |

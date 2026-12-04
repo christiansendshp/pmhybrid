@@ -1,0 +1,51 @@
+<section>
+  <h3>Comentarios</h3>
+
+  @if (loadError()) {
+    <p role="alert">{{ loadError() }}</p>
+  }
+
+  @if (comments(); as thread) {
+    @if (thread.length === 0) {
+      <p>Todavía no hay comentarios.</p>
+    } @else {
+      <ul class="comments">
+        @for (comment of thread; track comment.id) {
+          <li class="comments__item">
+            <p class="comments__meta">
+              <strong>{{ comment.author.displayName }}</strong>
+              <span class="kind-badge" [attr.data-kind]="comment.author.kind">{{
+                kindLabel(comment.author.kind)
+              }}</span>
+              <time class="meta-text" [attr.datetime]="comment.createdAt">{{
+                comment.createdAt | date: 'd MMM y, HH:mm'
+              }}</time>
+            </p>
+            <p class="comments__body">{{ comment.body }}</p>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  <form class="comments__form" (ngSubmit)="send()">
+    <mat-form-field class="comments__field" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Comentario</mat-label>
+      <textarea
+        matInput
+        name="comment"
+        rows="3"
+        [maxlength]="maxLength"
+        [readonly]="sending()"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+      ></textarea>
+    </mat-form-field>
+    @if (sendError()) {
+      <p role="alert">{{ sendError() }}</p>
+    }
+    <button mat-stroked-button type="submit" [disabled]="!draft().trim() || sending()">
+      {{ sending() ? 'Guardando…' : 'Comentar' }}
+    </button>
+  </form>
+</section>

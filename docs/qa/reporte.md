@@ -44,8 +44,8 @@ escriben el estado en la fila, y resolver conservando el documento deja de dispu
 BUG-26 (ADR-032): `Sincronizar ahora` y su ruta piden `task.write`, así que un VIEWER ya no la tiene; y BUG-23
 (ADR-033): donde el proyecto exige revisor, el tablero lo pide antes de pasar la tarea a QA.
 
-**No queda ningún bug de la suite abierto.** Queda un escenario `fixme` porque la UI no tiene el control: comentar
-una tarea (A-03). Quitar a un miembro (A-02) tiene control desde el 2026-12-03 (GAP-67) y es un recorrido real.
+**No queda ningún bug de la suite abierto, ni escenarios `fixme`.** Quitar a un miembro (A-02) y comentar una
+tarea (A-03) tienen control desde el 2026-12-03 (GAP-67, GAP-68) y son recorridos reales.
 
 **Lo que sigue en inglés después de BUG-22.** La UI traduce cada frase conocida de la API
 (`apps/web/src/app/core/api-messages.ts`, que hay que mantener al día con los mensajes de `apps/api/src`), las
@@ -67,7 +67,7 @@ desactivado").
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | A-01 | El líder se fija después de crear el proyecto, en su Configuración: el formulario de creación no tiene ese campo                                          | Bloque 2      |
 | A-02 | No había UI para quitar a un miembro de un proyecto; resuelto el 2026-12-03 (GAP-67, ADR-036). "Cambio de equipo" sigue usando la desactivación en Equipo | Bloques 1 y 7 |
-| A-03 | No hay UI de comentarios: "Comentarios en tarea" queda `fixme`                                                                                            | Bloque 3      |
+| A-03 | No había UI de comentarios; resuelto el 2026-12-03 (GAP-68)                                                                                               | Bloque 3      |
 | A-05 | `Sincronizar ahora` es una acción, y un VIEWER no debería tenerla (BUG-26, resuelto: ADR-032)                                                             | Bloque 4      |
 | A-12 | "Desaparece de asignaciones" = no figura entre las opciones de `Asignar a` ni tiene carril en `Por agente` (BUG-20, arreglado)                            | Bloque 1      |
 | A-14 | No hay UI para crear épicas: el sprint usa la épica sembrada Payments, y "cerrar la épica" es dejar todas sus tareas en TERMINADA                         | Bloque 7      |
@@ -146,10 +146,12 @@ Corrida: 14 pasan, dos veces seguidas; 1,8 min con setup.
 | Quitar una tarea sin subtareas (borrado lógico): sale del tablero y su dirección dice que se quitó                                                    | PROJECT_MANAGER | OK                                                            |
 | `Conservar` cancela la confirmación                                                                                                                   | PROJECT_MANAGER | OK                                                            |
 | Un DEVELOPER edita pero no ve `Quitar tarea`                                                                                                          | DEVELOPER       | OK                                                            |
-| Comentar una tarea                                                                                                                                    | —               | fixme (A-03: no hay UI de comentarios)                        |
+| Comentar una tarea: queda visible con su autor                                                                                                        | DEVELOPER + PM  | OK (GAP-68)                                                   |
+| Una VIEWER también comenta: la API solo pide ser miembro                                                                                              | VIEWER          | OK                                                            |
 
 Corrida: 17 pasan (1 como falla esperada de BUG-22), 1 fixme; 2,1 min con setup. Desde el 2026-11-24 el rechazo
-se afirma sin `expectBug()`.
+se afirma sin `expectBug()`. Con GAP-68 (2026-12-03) los comentarios dejaron de ser `fixme` y se sumó el de
+una VIEWER: los 6 de `quitar-y-comentar.spec.ts` pasan.
 
 ### Bloque 4 — Kanban y circuito (`specs/04-kanban-y-circuito/`)
 

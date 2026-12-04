@@ -1,7 +1,7 @@
 import { test, expect, resetBeforeAll, uniqueSuffix, useRole } from '../../fixtures/test';
 import { KanbanPage } from '../../pages/kanban.page';
 import { TaskDetailPage, seededTaskId } from '../../pages/task-detail.page';
-import { MOBILE, WEBSITE } from '../../personas/personas';
+import { MOBILE, PERSONAS, WEBSITE } from '../../personas/personas';
 
 /**
  * Bloque 3 — Quitar una tarea (BR-010: `task.delete`, borrado lógico) y
@@ -74,8 +74,27 @@ test.describe('el DEVELOPER no quita tareas', () => {
   });
 });
 
-test.fixme('comentar una tarea: el comentario queda visible con su autor', async () => {
-  // Sin UI: el detalle de la tarea no tiene comentarios (la API y la herramienta MCP sí,
-  // Roadmap GAP-31). El único comentario que deja la UI es el del rechazo en revisión.
-  // Mapa funcional A-03.
+test('comentar una tarea: el comentario queda visible con su autor', async ({ as }) => {
+  const text = `Queda lista para revisar ${uniqueSuffix()}`;
+  const taskId = seededTaskId(WEBSITE.id, 'WR-4');
+  await test.step('Cuando el DEVELOPER comenta la tarea', async () => {
+    const detail = new TaskDetailPage(await as('dev'));
+    await detail.goto(WEBSITE.id, taskId);
+    await detail.addComment(text);
+  });
+  await test.step('Entonces la PM lo lee en la tarea, con quién lo escribió', async () => {
+    const detail = new TaskDetailPage(await as('pm'));
+    await detail.goto(WEBSITE.id, taskId);
+    await expect(detail.comment(text)).toContainText(PERSONAS.dev.displayName);
+  });
+});
+
+test('una VIEWER también comenta: la API solo pide ser miembro', async ({ as }) => {
+  const text = `Pregunta de lectura ${uniqueSuffix()}`;
+  const detail = new TaskDetailPage(await as('viewer'));
+  await detail.goto(WEBSITE.id, seededTaskId(WEBSITE.id, 'WR-4'));
+
+  await detail.addComment(text);
+
+  await expect(detail.comment(text)).toContainText(PERSONAS.viewer.displayName);
 });

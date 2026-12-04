@@ -156,6 +156,19 @@ export interface TaskDetail extends Task {
   }[];
 }
 
+/** One message of a task's thread (Roadmap GAP-31). It lives in PM Hub only: no document carries it. */
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  authorActorId: string;
+  body: string;
+  createdAt: string;
+  author: { id: string; displayName: string; kind: 'HUMAN' | 'AI_AGENT' };
+}
+
+/** The longest comment the API takes. */
+export const COMMENT_MAX_LENGTH = 5000;
+
 /** Brief §9: title and acceptance criteria are required; everything else is optional. */
 export interface CreateTaskInput {
   title: string;
@@ -302,10 +315,22 @@ export class TasksService {
     );
   }
 
-  /** A comment on a task, by the person who is signed in (Roadmap TASK-19: the reason a review was rejected). */
-  addComment(projectId: string, taskId: string, body: string): Promise<unknown> {
+  /** A task's comments, oldest first (Roadmap GAP-68). */
+  listComments(projectId: string, taskId: string): Promise<TaskComment[]> {
     return firstValueFrom(
-      this.http.post(`${API_BASE_URL}/projects/${projectId}/tasks/${taskId}/comments`, { body }),
+      this.http.get<TaskComment[]>(
+        `${API_BASE_URL}/projects/${projectId}/tasks/${taskId}/comments`,
+      ),
+    );
+  }
+
+  /** A comment on a task, by the person who is signed in (Roadmap TASK-19: the reason a review was rejected). */
+  addComment(projectId: string, taskId: string, body: string): Promise<TaskComment> {
+    return firstValueFrom(
+      this.http.post<TaskComment>(
+        `${API_BASE_URL}/projects/${projectId}/tasks/${taskId}/comments`,
+        { body },
+      ),
     );
   }
 

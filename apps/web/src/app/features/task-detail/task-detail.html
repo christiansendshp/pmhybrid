@@ -367,6 +367,8 @@
     }
   </section>
 
+  <app-task-comments [projectId]="t.projectId" [taskId]="t.id" />
+
   <section>
     <h3>Actividad de agentes</h3>
     @if (t.agentLogEvents.length === 0) {

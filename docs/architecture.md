@@ -166,10 +166,9 @@ and `team` are top-level children (post-login landing is `/dashboard`);
 routes nested under `/projects/:projectId`. `core/` holds guards, interceptors
 and API services, including the Signals-based `AuthService`; `shared/` holds
 cross-feature UI such as the task create/edit form used by the Kanban and the
-task detail. `task-detail` renders every task sub-resource except comments —
-`TaskComment` (Roadmap GAP-31) has a REST endpoint and an MCP tool but no
-Angular view yet, recorded here per that ticket's own acceptance check
-rather than silently built or silently skipped. Global tokens and
+task detail. `task-detail` renders every task sub-resource; the thread of
+comments (`TaskComment`, Roadmap GAP-31 and GAP-68) is its `task-comments`
+component, which reads and writes on its own. Global tokens and
 shared page classes (`page-header`, `tab-nav`, `kind-badge`) live in
 `src/styles.scss` on top of the Angular Material theme.
 

@@ -41,6 +41,7 @@ import {
   toCreateTaskInput,
   toUpdateTaskInput,
 } from '../../shared/task-form/task-form.js';
+import { TaskComments } from './task-comments.js';
 
 const HISTORY_LIMIT = 50;
 const TASK_DELETE = 'task.delete';
@@ -61,6 +62,7 @@ const NORMALIZATION_WATCH_ATTEMPTS = 8;
     MatButtonModule,
     MatSelectModule,
     TaskForm,
+    TaskComments,
   ],
   templateUrl: './task-detail.html',
   styleUrl: './task-detail.scss',
