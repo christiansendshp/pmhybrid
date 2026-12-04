@@ -89,6 +89,15 @@ export class AgentLedgerLinkService {
     return owners;
   }
 
+  /** The names people go by, by identifier key. */
+  private async peopleKeys(db: Db): Promise<Set<string>> {
+    const people = await db.actor.findMany({
+      where: { kind: 'HUMAN' },
+      select: { displayName: true },
+    });
+    return new Set(people.map((person) => identifierKey(person.displayName)));
+  }
+
   /** The one agent each name names, or null for a name that names none or several. Keys are the names as given. */
   async resolve(
     names: Iterable<string>,
@@ -190,9 +199,10 @@ export class AgentLedgerLinkService {
   }
 
   /**
-   * The names the project's ledger carries that no registered agent answers to, for a person to register
-   * one (Roadmap TASK-03): how many entries and tasks each has and when it was first and last seen, the
-   * most active first. Spellings that differ only in case or spacing are one name. Read-only.
+   * The names the project's ledger carries that no registered agent answers to and no person goes by, for
+   * a person to register one (Roadmap TASK-03): how many entries and tasks each has and when it was first
+   * and last seen, the most active first. Spellings that differ only in case or spacing are one name.
+   * Read-only.
    */
   async unregistered(
     projectId: string,
@@ -211,6 +221,7 @@ export class AgentLedgerLinkService {
       db,
     );
     const owners = await this.ownersByKey(db);
+    const people = await this.peopleKeys(db);
 
     const byKey = new Map<
       string,
@@ -229,6 +240,11 @@ export class AgentLedgerLinkService {
         continue;
       }
       const key = identifierKey(event.agentName);
+      // PM Hub signs a person's entries with their name (Roadmap BUG-38): no agent is missing for
+      // it. A name agents answer to as well stays listed, as the ambiguity it is.
+      if (!owners.has(key) && people.has(key)) {
+        continue;
+      }
       const group = byKey.get(key) ?? {
         spellings: new Map<string, number>(),
         entries: 0,

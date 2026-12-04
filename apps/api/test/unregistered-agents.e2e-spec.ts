@@ -84,8 +84,7 @@ describe('Agents the ledger names that nobody registered (e2e, Roadmap TASK-03)'
     `${label}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
   /** A project over a ledger that names two agents nobody registered, synced once. */
-  async function projectWithGhosts() {
-    const ghost = unique('ghost');
+  async function projectWithGhosts(ghost = unique('ghost')) {
     const other = unique('other');
     const docs = mkdtempSync(path.join(tmpdir(), 'pmhybrid-e2e-ghosts-'));
     mkdirSync(docs, { recursive: true });
@@ -129,6 +128,21 @@ describe('Agents the ledger names that nobody registered (e2e, Roadmap TASK-03)'
     return login.body.accessToken as string;
   }
 
+  /** A person of the instance, named as nobody else is. */
+  async function aPerson() {
+    const displayName = unique('Person');
+    await request(server())
+      .post('/users')
+      .set('Authorization', auth())
+      .send({
+        displayName,
+        email: `${displayName}@pmhybrid.local`,
+        password: 'password123',
+      })
+      .expect(201);
+    return displayName;
+  }
+
   const listed = (projectId: string, token = adminToken) =>
     request(server())
       .get(`/projects/${projectId}/agents/unregistered`)
@@ -169,6 +183,12 @@ describe('Agents the ledger names that nobody registered (e2e, Roadmap TASK-03)'
           reason: 'UNKNOWN',
         },
       ]);
+    });
+
+    it("leaves out a person's name, the one PM Hub signs their entries with (Roadmap BUG-38)", async () => {
+      const { projectId, other } = await projectWithGhosts(await aPerson());
+
+      expect(await namesOf(projectId)).toEqual([other]);
     });
 
     it('is empty for a project whose ledger names only registered agents', async () => {
@@ -261,6 +281,13 @@ describe('Agents the ledger names that nobody registered (e2e, Roadmap TASK-03)'
           'AGENT_REGISTERED_FROM_LEDGER',
         ]),
       );
+    });
+
+    it("makes no agent out of a person's name (Roadmap BUG-38)", async () => {
+      const person = await aPerson();
+      const { projectId } = await projectWithGhosts(person);
+
+      await register(projectId, person).expect(400);
     });
 
     it('refuses a name the ledger does not carry, so it is no second way to create any agent', async () => {

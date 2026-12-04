@@ -252,7 +252,9 @@ keeps is read as the assignee at the next sync. The Agentslog is not rewritten.
 count each and the reason (`UNKNOWN`: no one answers to it; `AMBIGUOUS`: two do): the
 owners of the Roadmap's rows that resolved to no member, and the names of the
 Agentslog's entries that no agent answers to. A name that does resolve but is not applied
-yet (the next sync does) is not listed.
+yet (the next sync does) is not listed, and neither is a person's: PM Hub signs the entries it writes
+with the display name of whoever acted, so no agent is missing for it (Roadmap BUG-38). A name
+agents answer to as well stays listed, as ambiguous.
 
 A ledger name carries, besides its entries, how many different tasks they are about and when it was
 first and last seen (the agent's own clock, Roadmap TASK-03); spellings that differ in case or
