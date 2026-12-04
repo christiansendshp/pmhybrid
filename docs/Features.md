@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 270
-- Latest verification: `new spec failed 3 of 3 before; VALIDAR green with API e2e (unit 1109+926, e2e 797)` (2026-12-04)
+- Verified capabilities: 271
+- Latest verification: `dump restored with equal counts; 11 migrations applied (42); health ok; 3 projects synced after, 0 errors; VALIDAR green with e2e` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -285,3 +285,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-73 | docs/history/Closure-20261203.md records each closed row of the objective, its baseline and the blocked rows | VALIDAR green with API e2e 188s (unit 1106+926, e2e 797); 113 DONE ids joined to commits | log:GAP-73 | 2026-12-04 |
 | GAP-74 | The closure record says what the baseline run did not type-check | VALIDAR green with API e2e 180s (unit 1106+926, e2e 797); package scripts at 20d09ee read | log:GAP-74 | 2026-12-04 |
 | GAP-75 | The production compose file passes the three retention settings to the API | new spec failed 3 of 3 before; VALIDAR green with API e2e (unit 1109+926, e2e 797) | log:GAP-75 | 2026-12-04 |
+| GAP-76 | develop is deployed to pmhybrid-prod with a restored-and-checked backup; TASK-24 waits for the owner's sign-in | dump restored with equal counts; 11 migrations applied (42); health ok; 3 projects synced after, 0 errors; VALIDAR green with e2e | log:GAP-76 | 2026-12-04 |

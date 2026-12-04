@@ -26,7 +26,7 @@ stable for positional edits.
 
 | ID | Name | Description | Acceptance check | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|
-| TASK-24 | Register the agents of SMARTHR with their aliases | BLOQUEADA (BLOQUEO): needs SMARTHR's live data and a person's decision on agent names. | Every SMARTHR agent name resolves to a registered agent. | PAUSE | claude-sonnet-5-5@2026-10-26T23:24:36Z | TASK-02 | BLOQUEADA: see Description |
+| TASK-24 | Register the agents of SMARTHR with their aliases | BLOQUEADA (BLOQUEO): needs the owner signed in to register three agents (ADR-040). | Every SMARTHR agent name resolves to a registered agent. | PAUSE | claude-sonnet-5-5@2026-12-04T15:03:52Z | TASK-02 | BLOQUEO |
 
 <!-- context:end -->
 
@@ -67,7 +67,6 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| GAP-76 | Running instance predates the agent registration TASK-24 needs | P2 | — | Back up, deploy develop to pmhybrid-prod (owner's yes, ADR-040). | TODO | — | GAP-75 | — |
 
 ## Out of scope
 

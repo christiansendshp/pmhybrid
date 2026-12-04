@@ -158,7 +158,9 @@ database left in any of them, the restore command above bringing back deleted ro
 password appears in no output and in neither script. It removes the container when it ends.
 On 2026-10-26 the scripts were also run by hand against the e2e database (`pmhybrid_test`) of the
 development container: 30 tables and 15 208 rows restored, every count equal under `--strict`, the
-scratch database gone. They were not run against the persistent stack.
+scratch database gone. On 2026-12-04 `backup-postgres.sh` was run against the persistent stack
+before an upgrade; its dump was restored into a scratch database of the development container, with
+equal row counts in the tables compared, and the pending migrations were rehearsed on that copy.
 
 ## Upgrading
 
