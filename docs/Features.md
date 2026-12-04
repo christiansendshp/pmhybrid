@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 264
-- Latest verification: `2 new e2e scenarios failed before the fix (listed; 201 on register) and pass; VALIDAR green: unit 1106+926, e2e 793` (2026-12-04)
+- Verified capabilities: 265
+- Latest verification: `3 of 4 new e2e scenarios failed before the fix; VALIDAR green (unit 1106+926, e2e 797); UI suite 99 passed; a11y 108 passed with GAP-71's test fix` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -279,3 +279,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-68 | The task page lists a task's comments (author, kind, time) and any project member can write one | 16 new web specs; VALIDAR green (api 1106, web 926, e2e 791); UI suite 99 passed, 0 skipped; a11y 108 passed locally (runtime-config spec left to CI); screenshots 1440/375 | log:GAP-68 | 2026-12-04 |
 | GAP-70 | The QA documents give the suite's current counts and four accepted limitations are ADR-037 | VALIDAR green (check, lint, typecheck, build, unit 1106+926, e2e 791); counts taken from playwright --list (99 tests) | log:GAP-70 | 2026-12-04 |
 | BUG-38 | A person's name is no longer listed or accepted as an unregistered agent | 2 new e2e scenarios failed before the fix (listed; 201 on register) and pass; VALIDAR green: unit 1106+926, e2e 793 | log:BUG-38 | 2026-12-04 |
+| BUG-37 | Every sync stores the ledger entries not stored yet, whether or not the file changed (ADR-038) | 3 of 4 new e2e scenarios failed before the fix; VALIDAR green (unit 1106+926, e2e 797); UI suite 99 passed; a11y 108 passed with GAP-71's test fix | log:BUG-37 | 2026-12-04 |

@@ -343,16 +343,14 @@ export class SynchronizationService {
       project.docsPath,
       agentslogContent,
     );
-    const agentslogRevisionId = revisionIdByKind.get('AGENTSLOG');
-    let ledgerLinks = 0;
-    if (agentslogRevisionId) {
-      ledgerLinks += await this.agentslogIngestion.ingest(
-        tx,
-        projectId,
-        entries,
-        agentslogRevisionId,
-      );
-    }
+    // Every run, whether or not the file changed since the last one: a write of PM Hub's own records the
+    // ledger as seen, with its entry, and any written since the run before, still unread (Roadmap BUG-37).
+    let ledgerLinks = await this.agentslogIngestion.ingest(
+      tx,
+      projectId,
+      entries,
+      revisionIdByKind.get('AGENTSLOG') ?? null,
+    );
     // Entries read before their agent was registered, or before agents were linked at all
     // (Roadmap TASK-02): every run, whether or not the ledger changed, so it is also the
     // backfill, and idempotent.

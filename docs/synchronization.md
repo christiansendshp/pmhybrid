@@ -486,6 +486,12 @@ idempotent via the unique `rawEntryHash`, so re-parsing an overlapping
 revision (e.g. across a rotation boundary) is safe. `taskExternalId` is
 correlated to `Task.externalId` within the same project to backfill `taskId`.
 
+Every run reads the ledger against what is stored and stores what is not, whether or not the file
+changed (ADR-038, Roadmap BUG-37): a write-back records the new `lastKnownHash`, so a run that read
+entries only from a changed file left PM Hub's own entry, and any an agent wrote since the run
+before, unstored until the ledger changed again. A new entry found in an unchanged file belongs to
+the ledger's newest revision.
+
 Each entry also keeps what its status word means (`canonicalStatus`, `statusQualifier`) and
 the optional `Handoff` and `Review` lines (`handoffTo`, `reviewResult`): see
 `docs/roadmap-parser.md` (Roadmap TASK-06). The entries read before those columns existed are

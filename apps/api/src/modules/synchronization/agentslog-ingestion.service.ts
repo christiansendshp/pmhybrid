@@ -107,32 +107,31 @@ export class AgentslogIngestionService {
     return null;
   }
 
-  /** Idempotent via the rawEntryHash unique constraint. Returns how many new entries it linked to an agent. */
+  /**
+   * Stores the entries that are not stored yet, one per rawEntryHash. What is stored is the only record of
+   * what was read: a write of PM Hub's own leaves the file seen and its entry not (Roadmap BUG-37).
+   * `changedRevisionId` is the ledger revision this run recorded, or null when the file had not changed:
+   * the new entries then belong to the newest one. Returns how many of them it linked to an agent.
+   */
   async ingest(
     tx: Prisma.TransactionClient,
     projectId: string,
     entries: ParsedAgentLogEntry[],
-    sourceDocumentRevisionId: string,
+    changedRevisionId: string | null,
   ): Promise<number> {
+    const unread = await this.unread(tx, projectId, entries);
+    if (unread.length === 0) {
+      return 0;
+    }
+    const sourceDocumentRevisionId =
+      changedRevisionId ?? (await this.newestRevisionId(tx, projectId));
     // Which agent each name is (Roadmap TASK-02), decided once for the run.
     const agents = await this.agentLinks.resolve(
-      entries.map((entry) => entry.agentName),
+      unread.map((entry) => entry.agentName),
       tx,
     );
     let linked = 0;
-    for (const entry of entries) {
-      const existing = await tx.agentLogEvent.findUnique({
-        where: {
-          projectId_rawEntryHash: {
-            projectId,
-            rawEntryHash: entry.rawEntryHash,
-          },
-        },
-      });
-      if (existing) {
-        continue;
-      }
-
+    for (const entry of unread) {
       const task = await tx.task.findFirst({
         where: { projectId, externalId: entry.taskExternalId },
         select: { id: true },
@@ -166,6 +165,38 @@ export class AgentslogIngestionService {
       });
     }
     return linked;
+  }
+
+  /** The entries the project has not stored, one of each, in the order given. One query however long the ledger. */
+  private async unread(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    entries: ParsedAgentLogEntry[],
+  ): Promise<ParsedAgentLogEntry[]> {
+    const stored = await tx.agentLogEvent.findMany({
+      where: { projectId },
+      select: { rawEntryHash: true },
+    });
+    const seen = new Set(stored.map((event) => event.rawEntryHash));
+    return entries.filter((entry) => {
+      if (seen.has(entry.rawEntryHash)) {
+        return false;
+      }
+      seen.add(entry.rawEntryHash);
+      return true;
+    });
+  }
+
+  private async newestRevisionId(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+  ): Promise<string> {
+    const revision = await tx.documentRevision.findFirstOrThrow({
+      where: { document: { projectId, kind: 'AGENTSLOG' } },
+      orderBy: { capturedAt: 'desc' },
+      select: { id: true },
+    });
+    return revision.id;
   }
 
   /**

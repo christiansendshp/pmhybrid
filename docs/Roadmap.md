@@ -67,7 +67,7 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| BUG-37 | Ledger entries written or absorbed by PM Hub go unread | P2 | — | A write-back records the Agentslog's new hash as seen, so the next sync does not ingest it: the entry PM Hub wrote, and any an agent wrote since the last sync, stay out of the task page's agent activity and every other reader until the ledger changes again (was a line of `known-limitations.md`). Acceptance check: after a move made in PM Hub and a sync with no further file change, the ledger's entries are ingested, including one written outside before the move and ones already missed. | IN_PROGRESS | claude-sonnet-5-5@2026-12-04T00:48:32Z | — | — |
+| GAP-71 | A long-titles accessibility test still fails now and then | P2 | — | The clean-up GAP-69 added, `unrouteAll({ behavior: 'wait' })`, can release a request still being rewritten: the first handler to finish disables interception, and the other then fails with `Route is already handled!` (seen once in 108 on the task page). Acceptance check: the spec passes repeated many times over, and the full accessibility suite is green. | IN_PROGRESS | claude-sonnet-5-5@2026-12-04T01:12:37Z | — | — |
 
 ## Out of scope
 
