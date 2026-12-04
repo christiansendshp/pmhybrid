@@ -27,7 +27,8 @@ export type TaskTableSort =
 /** What the table of tasks is asked for: the board's filters, an order and a page. */
 export interface TaskTableQuery {
   q?: string;
-  status?: TaskStatus;
+  /** A column of the board, or the removed tasks (Roadmap GAP-77). */
+  status?: StatusFilter;
   assignee?: string;
   priority?: TaskPriority;
   phase?: string;
@@ -52,6 +53,21 @@ export interface TaskTablePage {
   sort: TaskTableSort;
   dir: 'asc' | 'desc';
   items: TaskCard[];
+}
+
+/**
+ * The state of a removed task (Roadmap GAP-77): not a column of the board, only what the list can ask for
+ * and shows for it.
+ */
+export const REMOVED = 'ELIMINADA';
+export type StatusFilter = TaskStatus | typeof REMOVED;
+
+/** What removed a task: a person in the app, its row leaving the Roadmap, or being a phase or an epic. */
+export type RemovalCause = 'APP' | 'ROADMAP' | 'STRUCTURAL';
+
+/** The state a task is shown in: its column, unless it is removed. */
+export function listedStatus(task: Pick<Task, 'status' | 'deletedAt'>): StatusFilter {
+  return task.deletedAt ? REMOVED : task.status;
 }
 
 export interface Task {
@@ -92,8 +108,9 @@ export interface Task {
   statusChangedAt: string;
   /** Closed within minutes of its first IN_PROGRESS in the ledger: the board could not show it in development (Roadmap TASK-12). */
   instantClose: boolean;
-  /** The row of the task left the Roadmap with nothing in the ledger to say why, and the conflict about it is open (Roadmap GAP-47). */
-  rowGone: boolean;
+  /** When the task was removed, and why; both null for every task but those of the list of removed ones (Roadmap GAP-77). */
+  deletedAt: string | null;
+  removalCause: RemovalCause | null;
   /** The stage the ledger's latest entry gives the task, as of the last sync; null when it says nothing (Roadmap TASK-14). */
   ledgerStage: TaskStatus | null;
   /** The start of the summary of the ledger's latest entry for the task, for the card to show (Roadmap TASK-13). */
@@ -281,6 +298,13 @@ export class TasksService {
       this.http.get<TaskTablePage>(`${API_BASE_URL}/projects/${projectId}/task-table`, {
         params,
       }),
+    );
+  }
+
+  /** Writes the row of a task the document removed back into the Roadmap, which puts the task back (Roadmap GAP-77). */
+  restoreRow(projectId: string, taskId: string): Promise<Task> {
+    return firstValueFrom(
+      this.http.post<Task>(`${API_BASE_URL}/projects/${projectId}/tasks/${taskId}/restore-row`, {}),
     );
   }
 

@@ -236,7 +236,9 @@ describe('Realtime notifications gateway (e2e)', () => {
       .expect(201);
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
-      roadmapWithActiveRow('| — | — | — | — | — | — |'),
+      roadmapWithActiveRow(
+        '| PMH-WS1 | Vanishes silently | check | WEIRD | — | — |',
+      ),
       'utf-8',
     );
     await request(server())

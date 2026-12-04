@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardFilters, NO_FILTERS } from '../../core/board.js';
 import { DEFAULT_LIST, ListState } from '../../core/board-query.js';
+import { ProjectContext } from '../../core/project-context.js';
 import { TaskCard, TaskTablePage, TasksService } from '../../core/tasks.service.js';
 import { TABLE_PAGE_SIZE, TaskTable } from './task-table.js';
 
@@ -31,7 +32,8 @@ function card(overrides: Partial<TaskCard> = {}): TaskCard {
     completedAt: null,
     statusChangedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
     instantClose: false,
-    rowGone: false,
+    deletedAt: null,
+    removalCause: null,
     ledgerStage: null,
     ledgerNote: null,
     reviewerActorId: null,
@@ -83,13 +85,16 @@ class Host {
 
 describe('TaskTable (Roadmap TASK-18)', () => {
   let table: ReturnType<typeof vi.fn>;
+  let restoreRow: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     table = vi.fn().mockResolvedValue(page([card()]));
+    restoreRow = vi.fn().mockResolvedValue({});
     TestBed.configureTestingModule({
       providers: [
+        ProjectContext,
         provideRouter([{ path: 'projects/:projectId/list', component: Host }]),
-        { provide: TasksService, useValue: { table } },
+        { provide: TasksService, useValue: { table, restoreRow } },
       ],
     });
   });
@@ -107,18 +112,81 @@ describe('TaskTable (Roadmap TASK-18)', () => {
     return { harness, host, root, flush };
   }
 
-  it('says in the row of a task whose row left the Roadmap that it has none, and in no other (Roadmap GAP-47)', async () => {
-    table.mockResolvedValue(
-      page([card({ rowGone: true }), card({ id: 't2', externalId: 'PMH-2', rowGone: false })]),
-    );
-    const { root, flush } = await render();
-    await flush();
-    const rows = Array.from(root().querySelectorAll('tbody tr')).map((row) =>
-      (row.textContent ?? '').replace(/\s+/g, ' '),
+  describe('removed tasks (Roadmap GAP-77)', () => {
+    const removed = (removalCause: 'ROADMAP' | 'APP') =>
+      card({ status: 'QA', deletedAt: '2026-12-04T12:00:00.000Z', removalCause });
+    const restoreButton = (root: Element) => root.querySelector<HTMLButtonElement>('tbody button');
+
+    it('shows a removed task as ELIMINADA, with what removed it and where it was', async () => {
+      table.mockResolvedValue(page([removed('ROADMAP')]));
+      const { root, flush } = await render();
+      await flush();
+
+      const text = (root().querySelector('tbody tr')!.textContent ?? '').replace(/\s+/g, ' ');
+      expect(text).toMatch(/ELIMINADA Salió del Roadmap el .+; estaba en QA/);
+    });
+
+    it('says of a task a person removed that it was removed in the app', async () => {
+      table.mockResolvedValue(page([removed('APP')]));
+      const { root, flush } = await render();
+      await flush();
+
+      expect(root().querySelector('tbody tr')!.textContent).toContain('Quitada en la app');
+    });
+
+    it('does not link a removed task to a page it does not have', async () => {
+      table.mockResolvedValue(page([removed('ROADMAP')]));
+      const { root, flush } = await render();
+      await flush();
+
+      expect(root().querySelector('tbody a')).toBeNull();
+    });
+
+    it.each([
+      ['ROADMAP', ['task.write'], true],
+      ['ROADMAP', [], false],
+      ['APP', ['task.write'], false],
+    ] as const)(
+      'for a task removed by %s, with the permissions %j, offers to restore its row: %s',
+      async (cause, permissions, offered) => {
+        TestBed.inject(ProjectContext).permissions.set([...permissions]);
+        table.mockResolvedValue(page([removed(cause)]));
+        const { root, flush } = await render();
+        await flush();
+
+        expect(restoreButton(root()) !== null).toBe(offered);
+      },
     );
 
-    expect(rows[0]).toContain('Sin fila en el Roadmap: conflicto abierto');
-    expect(rows[1]).not.toContain('Sin fila en el Roadmap');
+    it('restores the row of the task and reads the page again', async () => {
+      TestBed.inject(ProjectContext).permissions.set(['task.write']);
+      table.mockResolvedValue(page([removed('ROADMAP')]));
+      const { root, flush } = await render();
+      await flush();
+      table.mockClear();
+
+      restoreButton(root())!.click();
+      await flush();
+      await flush();
+
+      expect([restoreRow.mock.calls, table.mock.calls.length]).toEqual([[['p1', 't1']], 1]);
+    });
+
+    it('says that a row could not be restored', async () => {
+      TestBed.inject(ProjectContext).permissions.set(['task.write']);
+      table.mockResolvedValue(page([removed('ROADMAP')]));
+      restoreRow.mockRejectedValue(new Error('disk full'));
+      const { root, flush } = await render();
+      await flush();
+
+      restoreButton(root())!.click();
+      await flush();
+      await flush();
+
+      expect(root().querySelector('[role="alert"]')?.textContent).toContain(
+        'No se pudo restaurar la fila.',
+      );
+    });
   });
 
   it('asks the server for the first page with the filters and the order of the address', async () => {

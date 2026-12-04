@@ -24,7 +24,7 @@ import { ProjectContext } from '../../core/project-context.js';
 import { ProjectMembers } from '../../core/project-members.js';
 import { Project, ProjectMember, ProjectsService } from '../../core/projects.service.js';
 import { Role, RoleAssignment, RolesService } from '../../core/roles.service.js';
-import { syncNeedsAttention, syncStatusLabel } from '../../core/sync-status.js';
+import { removalCounts, syncNeedsAttention, syncStatusLabel } from '../../core/sync-status.js';
 import { SyncRun, SynchronizationService } from '../../core/synchronization.service.js';
 import { Viewport } from '../../core/viewport.js';
 import { ScrollCue, showWhenActive } from '../../shared/scroll-cue';
@@ -94,6 +94,7 @@ export class ProjectDashboard implements OnInit {
   readonly canSync = computed(() => this.context.permissions().includes(TASK_WRITE));
   readonly lastSyncRun = signal<SyncRun | null>(null);
   readonly syncStatusLabel = syncStatusLabel;
+  readonly removalCounts = removalCounts;
   /** The last run failed: why, from the run itself, so it is visible without pressing anything (Roadmap UX-01). */
   readonly lastSyncFailure = computed(() => {
     const run = this.lastSyncRun();

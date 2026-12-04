@@ -85,6 +85,9 @@
             @for (status of statuses; track status) {
               <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
             }
+            @if (view() === 'list') {
+              <mat-option [value]="removed">{{ statusLabel(removed) }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
       }

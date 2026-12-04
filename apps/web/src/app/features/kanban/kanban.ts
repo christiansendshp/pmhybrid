@@ -77,7 +77,13 @@ import {
   isDraggableTransition,
   statusLabel,
 } from '../../core/task-status-policy.js';
-import { TASK_PRIORITIES, TaskCard, TaskStatus, TasksService } from '../../core/tasks.service.js';
+import {
+  REMOVED,
+  TASK_PRIORITIES,
+  TaskCard,
+  TaskStatus,
+  TasksService,
+} from '../../core/tasks.service.js';
 import { TaskForm, TaskFormValue, toCreateTaskInput } from '../../shared/task-form/task-form.js';
 import { CardFacts } from './card-facts.js';
 
@@ -191,6 +197,8 @@ export class Kanban implements OnInit {
   readonly canDrag = computed(() => canDragAny(this.context.permissions()));
 
   readonly statuses = KANBAN_STATUSES;
+  /** The status filter's entry for the removed tasks, which only the list can show (Roadmap GAP-77). */
+  readonly removed = REMOVED;
   /** How long without a move makes a task stale, as the filter offers it (Roadmap TASK-16). */
   readonly staleOptions = [
     { hours: 24, label: 'Más de 1 día' },
@@ -255,15 +263,24 @@ export class Kanban implements OnInit {
   /** The columns opened past the cap (their list ids). */
   readonly expanded = signal<ReadonlySet<string>>(new Set());
 
-  /** The queue of reviews is only the tasks in QA, so a status carried from another view does not apply to it. */
+  /**
+   * A status carried from another view that this one cannot use: the queue of reviews is only the tasks
+   * in QA, and only the list has the removed ones.
+   */
+  private readonly statusIgnored = computed(() => {
+    const status = this.filters().status;
+    return (
+      status !== null &&
+      (this.view() === 'review' || (status === REMOVED && this.view() !== 'list'))
+    );
+  });
+
   private readonly appliedFilters = computed<BoardFilters>(() =>
-    this.view() === 'review' ? { ...this.filters(), status: null } : this.filters(),
+    this.statusIgnored() ? { ...this.filters(), status: null } : this.filters(),
   );
 
   /** The filters that are on and that this view cannot use, as the view switcher names them. */
-  readonly ignoredFilters = computed(() =>
-    this.view() === 'review' && this.filters().status ? ['estado'] : [],
-  );
+  readonly ignoredFilters = computed(() => (this.statusIgnored() ? ['estado'] : []));
 
   readonly visibleCards = computed(() =>
     sortCards(filterCards(this.cards(), this.appliedFilters()), this.sortBy()),

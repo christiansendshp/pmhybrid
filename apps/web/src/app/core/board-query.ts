@@ -3,6 +3,8 @@ import type { Params } from '@angular/router';
 import { BoardFilters, BoardGroupBy, BoardSortBy, NO_FILTERS } from './board.js';
 import { KANBAN_STATUSES } from './task-status-policy.js';
 import {
+  REMOVED,
+  StatusFilter,
   TASK_PRIORITIES,
   TaskPriority,
   TaskStatus,
@@ -102,7 +104,10 @@ export function paramsToView(get: (key: string) => string | null): BoardView {
   return {
     filters: {
       search: get('q') ?? '',
-      status: KANBAN_STATUSES.includes(status as TaskStatus) ? (status as TaskStatus) : null,
+      status:
+        status === REMOVED || KANBAN_STATUSES.includes(status as TaskStatus)
+          ? (status as StatusFilter)
+          : null,
       assigneeId: get('assignee') || null,
       priority: TASK_PRIORITIES.includes(priority as TaskPriority)
         ? (priority as TaskPriority)

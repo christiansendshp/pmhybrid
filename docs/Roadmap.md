@@ -67,6 +67,11 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
+| GAP-78 | Remove phases and epics that leave the Roadmap | MEDIUM | — | The same request: hierarchy sync never removes one. | TODO | — | GAP-77 | — |
+| GAP-79 | Reflect changed Description cells of the Roadmap in tasks | MEDIUM | — | The same request: the sync does not read the cell. | TODO | — | GAP-77 | — |
+| GAP-80 | Notify members when a sync removes tasks | LOW | — | A removal raises no conflict, so nobody is told (ADR-041). | TODO | — | GAP-77 | — |
+| GAP-81 | Keep a claim at rotation when a note follows it | LOW | — | Outside Factory mode an append-log note becomes the task's latest status. | TODO | — | — | — |
+| GAP-82 | Keep VALIDAR under five minutes on a busy machine | LOW | — | 2026-12-04: green in 310 s, one run past 600 s, while another project compiled. | TODO | — | — | — |
 
 ## Out of scope
 

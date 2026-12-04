@@ -160,11 +160,11 @@ segment` section with an archive path + SHA-256), ingest the referenced
      terminal check — an entry stored whole was never terminal, and the task its
      `done` closed stayed open (Roadmap BUG-18).
    - **Found** → `Task.status = TERMINADA`, `roadmapTable = null`,
-     `AuditEvent(operation=COMPLETE_VIA_ROADMAP_REMOVAL, origin=SYNC)`. This holds
-     for a task that already has an open conflict from an earlier run: the skill's
-     `done` takes the row out and writes the entry, and a sync between the two
-     asks; the entry that follows closes that conflict by itself (reason "the
-     ledger now confirms the task is done").
+     `AuditEvent(operation=COMPLETE_VIA_ROADMAP_REMOVAL, origin=SYNC)`. The
+     skill's `done` takes the row out and then writes the entry, so a sync
+     between the two removes the task (below); the entry that follows brings it
+     back, done. A disappeared-row conflict an earlier version left open closes
+     itself the same way (reason "the ledger now confirms the task is done").
    - **A task in QA, in a project that requires QA approval** (Roadmap GAP-41,
      DEC-006; `Project.qaApprovalRequired`) is **not** completed by a `DONE` entry or
      by a row that says `DONE`: a `QA_APPROVAL_REQUIRED` conflict is raised once, and
@@ -176,17 +176,73 @@ segment` section with an archive path + SHA-256), ingest the referenced
      document said `DONE`, or it was approved here) has nothing to confirm: its
      `roadmapTable` is cleared with an `ROADMAP_TABLE_CHANGE` audit event and no
      conflict is raised.
-   - **Not found** → `Conflict(kind=ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG)`;
-     the `Task` is left **completely untouched**. Never a database delete, in
-     either branch.
+   - **Not found** → the task is **removed** (Roadmap GAP-77, ADR-041): a soft
+     delete with `removalCause = ROADMAP`, `roadmapTable` null and
+     `AuditEvent(operation=DELETE, origin=SYNC)` giving the reason. It leaves
+     every view and is listed as `ELIMINADA`; whatever conflict was open about
+     it closes itself. Never a database delete, in either branch. See "Removed
+     rows, and rows that come back".
 7. Finalize the `SyncRun` (`SUCCESS`/`PARTIAL`/`FAILED`) with a `summary`
    jsonb of counts (documents changed, tasks created/updated, table changes,
-   completed-via-removal, conflicts raised and closed, assignees updated,
+   completed-via-removal, tasks removed and restored, conflicts raised and closed, assignees updated,
    dependencies linked and removed, and — for a YAML or headed document — phases and
    epics synced, tasks placed and structural tasks retired), the `entryErrors` and
    the `skippedCycles`. `PARTIAL` means the run finished but left something for a
    person: a conflict, a Roadmap entry it could not read, or a dependency loop it
    did not link.
+
+### Removed rows, and rows that come back (Roadmap GAP-77)
+
+A line of the Roadmap that is gone, with no `DONE` entry, takes its task out of
+the system's panels: the board, the dependencies, the timeline, the waiting list,
+the progress, the pace, the risks, the report, the workload and the dashboard
+leave it out, and its own page answers 404. It is still there to be listed: the
+list view and `GET /task-table?status=ELIMINADA` show the removed tasks, with
+what removed each (the Roadmap or a person) and the status it had, and the CSV
+export writes `ELIMINADA` as their status. `ELIMINADA` is no value of
+`Task.status`: a removed task keeps the status it had (BR-002 writes that enum
+into documents). The project page's last-sync line says how many tasks a run
+removed and restored, when it did either.
+
+**What is never removed.** A task with no `roadmapTable` (it never had a row, or
+a person kept it without one), a task with no Roadmap id, a task already
+`TERMINADA` (taking a finished row out is housekeeping), an entry the run could
+not read (it counts as seen), and everything when `Roadmap.md` is empty (below,
+"Keeping the list honest"). A changed id is the old task removed and a new one
+created.
+
+**What removal takes down.** Dependencies of other tasks on it go back to being
+the outside reference the document wrote, which counts as waiting; its subtasks
+stand alone (the audit event names them). Its assignee, assignments, own
+dependencies and comments stay with it. No sync links a dependency or places a
+subtask under a removed task.
+
+**Coming back.** The task is restored (`AuditEvent(operation=RESTORE)`,
+`summary.tasksRestored`) when its row appears again, or when a `DONE` entry
+arrives for it, which also completes it (or, for a task in QA in a project that
+requires approval, asks someone who can approve). It keeps its status and its
+assignee, except an assignee who is no longer an active member: an unfinished
+task is then unassigned, and `ASIGNADA` becomes `PENDIENTE`. Its subtasks go back
+under it unless they have another parent by now, waiting dependencies are linked
+again, and its row is reconciled onto it from scratch. A removed task whose line
+returns as a phase or an epic is no longer listed as removed.
+
+**By hand.** `POST /projects/:projectId/tasks/:taskId/restore-row` (`task.write`;
+400 for a task a person removed, 404 for one that is not removed) restores the
+task and writes its row back with the task's own data: the title as its `Name`
+(and, where the table has a `Description`, as that too), the acceptance check, the
+status in the document's vocabulary, the owner and the dependencies, into Active
+work, the way a task created in PM Hub is written (write-back trigger
+`RESTORED`). The ledger gets no entry. What PM Hub does not hold is the row's own
+`Description`: a person puts the detail back if it had any.
+
+**A task a person removed** in PM Hub (BR-010) never comes back this way: sync
+skips it, whatever the document says.
+
+Not covered: a phase or an epic whose entry leaves the document stays as it is
+(Roadmap GAP-78), and a change of a row's `Description` cell alone is not
+reflected (Roadmap GAP-79). A removal raises no conflict and sends no
+notification; the run's summary and the removed list say what left.
 
 ### Unreadable Roadmap entries and failed runs (Roadmap BUG-05)
 
@@ -195,7 +251,7 @@ segment` section with an archive path + SHA-256), ingest the referenced
   usual; each unreadable one is listed in `summary.entryErrors` as
   `{ id, line, reason }` (capped at 50) and its task is left exactly as it
   was. Its id counts as _seen_, so the disappeared-row sweep (step 6) never
-  completes it or raises a conflict for it — it did not disappear, it was not
+  completes or removes it — it did not disappear, it was not
   understood. A standing entry error is not a "change": it does not put every
   idle scheduled tick into the audit log.
 - **Notifications are per change, not per run.** `ROADMAP_ENTRIES_INVALID`
@@ -729,12 +785,13 @@ re-linked by the next sync once the document lists it again.
 
 ### Removal
 
-Removing a task (a soft delete, `docs/domain-model.md`) appends a `REMOVED`
-Agentslog entry first and then takes the task's row out of whichever table
-holds it; a table left without rows gets its `—` placeholder row back. Sync
-skips a removed task entirely: a row that still names it neither recreates nor
-updates it, and its missing row never raises
-`ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG`.
+Removing a task in PM Hub (a soft delete, `docs/domain-model.md`,
+`removalCause = APP`) appends a `REMOVED` Agentslog entry first and then takes
+the task's row out of whichever table holds it; a table left without rows gets
+its `—` placeholder row back. Sync skips such a task entirely: a row that still
+names it neither recreates nor updates it, and its missing row changes nothing. A
+task the document removed, or one retired because its entry is a phase or an
+epic, does come back: see "Removed rows, and rows that come back".
 
 ### Documents in the latest skill's format (Roadmap GAP-37b)
 
@@ -891,27 +948,16 @@ and, if the resolution changes stored data, may trigger a normal write-back.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `CONCURRENT_FIELD_EDIT`                   | a field was edited in PM Hub (UI or API) and in the document since the last sync (step 5)                                                         | the task stays; the document gets the task's value                                                   | the task takes the document's value; nothing is written                          | the task and the document take the person's value      |
 | `WRITE_BACK_COLLISION`                    | a write-back finds the row's status no longer agrees with the task's (step 6)                                                                     | as above                                                                                             | as above                                                                         | as above                                               |
-| `ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG` | a task's row is gone and no `DONE` entry explains it (step 6)                                                                                     | the task stays, recorded as having no row; nothing written                                           | the task moves to `TERMINADA` and has no row (needs the permission of that move) | the person picks the status (and table) the task keeps |
+| `ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG` | never now: only conflicts an earlier version left open, which the next sync closes as it removes the task (step 6)                                | the task stays, recorded as having no row; nothing written                                           | the task moves to `TERMINADA` and has no row (needs the permission of that move) | the person picks the status (and table) the task keeps |
 | `QA_APPROVAL_REQUIRED`                    | the document closes a task that is in QA (its row says `DONE`, or it left the Roadmap with a `DONE` entry) in a project that requires QA approval | the task stays in QA; the document gets QA written back (a row that had left is recorded as missing) | the task moves to `TERMINADA`; needs `task.qa.approve`                           | the person picks a status                              |
 | `UNRECOGNIZED_STATUS`                     | the document's status word is in neither vocabulary ("Unrecognized statuses…")                                                                    | the task keeps its status                                                                            | refused (400): there is no value to keep                                         | the person picks a status                              |
 
 `DISMISSED` settles any of them without choosing a value; for a disappeared row it
 records the missing row the same way `KEEP_LOCAL` does.
 
-- **`RESTORE_ROW` is for a disappeared row only** (Roadmap GAP-46; any other kind is a
-  400). It writes the row back into the Roadmap with the task's own data — the
-  title as its `Name` (and, where the table has a `Description`, as that too), the
-  acceptance check, the status in the document's vocabulary, the owner and the
-  dependencies — into the table the document has (Active work when none holds it),
-  the way a task created in PM Hub is written (write-back, trigger `RESTORED`,
-  audited `WRITE_BACK` with the origin of the call). The task keeps its status,
-  assignee and history, and the ledger gets no entry: it already tells the task's
-  story. The row is written **before** the conflict is settled, so a row that could
-  not be written leaves it open; the next sync reads the row back and sets the
-  task's table. It needs `task.write` besides `conflict.resolve`, as writing the
-  document is writing the task. What PM Hub does not hold is the row's own
-  `Description`: the restored row carries the title there, and a person puts the
-  detail back if it had any.
+- **`RESTORE_ROW` is history** (Roadmap GAP-46, replaced by GAP-77): the strategy is
+  refused (400), and a removed task's row is restored from the task itself
+  ("Removed rows, and rows that come back").
 
 - **`MANUAL_EDIT` names only what the conflict contests** (the keys of its two
   versions) and each value is validated like the same edit elsewhere: `title`
@@ -965,9 +1011,10 @@ later sync repaired the document.
 Conflicts used to pile up (a missing row raised a new one on every run — 7 on
 one task — and stayed open after the cause was gone). Now:
 
-- **One open conflict per task and kind for a disappeared row.** While it is
-  open the sweep does not ask again. When the row comes back, or a terminal
-  entry of the ledger now confirms the task is done, the conflict closes itself.
+- **A removed row raises nothing.** Its task is removed (step 6) and its open
+  conflicts close themselves; a disappeared-row conflict an earlier version left
+  open closes too when the row comes back or a terminal entry confirms the task
+  is done.
 - **One open conflict per task and field.** A later document change to a
   field that is already contested updates the open conflict to the latest local
   and document values instead of adding another; only fields no open conflict
@@ -978,12 +1025,13 @@ one task — and stayed open after the cause was gone). Now:
   resolving actor and a `CONFLICT_RESOLVED` audit event marked `automatic`, with
   the reason; the run counts it in `summary.conflictsClosed`. No value is chosen
   or written anywhere.
-- **A settled disappeared-row conflict stays settled.** Keeping the task or
-  dismissing the conflict records that it has no row (`roadmapTable` null, no
-  task permission needed — it is not an edit of the task's content), and the
-  sweep skips a task without a table. Seeing its row again gives it its table
-  back — whether or not the row's content changed, which the row-hash check
-  would otherwise decide — so losing the row later is noticed again.
+- **A task a person kept without its row stays kept.** Keeping or dismissing a
+  disappeared-row conflict an earlier version raised records that the task has no
+  row (`roadmapTable` null, no task permission needed — it is not an edit of the
+  task's content), and the sweep removes only a task that had a table. Seeing its
+  row again gives it its table back — whether or not the row's content changed,
+  which the row-hash check would otherwise decide — so losing the row later
+  removes it.
 - **An empty `Roadmap.md` is refused, not read as mass deletion.** A drained
   Roadmap keeps its structure (headings, table skeletons); a file that is empty
   or only whitespace, in a project that has tasks from the document, fails the

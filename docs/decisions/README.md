@@ -30,7 +30,7 @@ and documents cite them by id (`ADR-002`).
 | [ADR-022](ADR-022-latest-skill-roadmaps-hold-the-skills-status-word.md)          | 2026-09-17 | CONFIRMED | A Roadmap of the latest skill holds the skill's status word (supersedes ADR-002 there)  |
 | [ADR-023](ADR-023-the-skills-tables-and-prettier-skips-them.md)                  | 2026-10-16 | CONFIRMED | This repo's own documents follow the latest skill's tables, and prettier skips them     |
 | [ADR-024](ADR-024-the-skill-copy-searches-the-archives-with-one-grep.md)         | 2026-10-26 | CONFIRMED | This repo's copy of the skill searches the archives with one grep                       |
-| [ADR-025](ADR-025-blocked-rows-are-pause-with-bloqueo.md)                        | 2026-11-05 | CONFIRMED | A blocked task is a PAUSE row with category BLOQUEO; vanished PM Hub tasks stay open    |
+| [ADR-025](ADR-025-blocked-rows-are-pause-with-bloqueo.md)                        | 2026-11-05 | CONFIRMED | A blocked task is a PAUSE row with category BLOQUEO (vanished rows: see ADR-041)        |
 | [ADR-026](ADR-026-the-ui-e2e-suite-runs-on-a-stack-of-its-own.md)                | 2026-11-20 | CONFIRMED | The UI e2e suite runs on its own database, ports and document copies                    |
 | [ADR-027](ADR-027-the-e2e-files-of-a-worker-share-its-modules.md)                | 2026-12-03 | CONFIRMED | The e2e files of a worker share its modules                                             |
 | [ADR-028](ADR-028-the-browser-suite-raises-the-request-budget-of-its-own-api.md) | 2026-12-03 | CONFIRMED | The browser suite raises the request budget of its own API                              |
@@ -46,3 +46,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-038](ADR-038-the-sync-stores-every-unstored-ledger-entry.md)                | 2026-12-03 | CONFIRMED | The sync stores every unstored ledger entry, whether or not the file changed            |
 | [ADR-039](ADR-039-the-open-dependency-pull-requests-wait.md)                     | 2026-12-03 | CONFIRMED | The open dependency pull requests are not taken in the current scope                    |
 | [ADR-040](ADR-040-smarthr-agents-are-registered-on-the-live-instance.md)         | 2026-12-04 | CONFIRMED | SMARTHR's agents are registered on the live instance with the owner's yes               |
+| [ADR-041](ADR-041-a-line-that-leaves-the-roadmap-removes-its-task.md)            | 2026-12-04 | CONFIRMED | A Roadmap line that leaves with no DONE entry marks its task ELIMINADA, reversibly      |

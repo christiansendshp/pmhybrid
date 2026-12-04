@@ -277,4 +277,25 @@ export class AgentslogIngestionService {
     });
     return count > 0;
   }
+
+  /** Which of these Roadmap IDs the ledger closes: one read for all of them. */
+  async terminalTaskIds(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    taskExternalIds: readonly string[],
+  ): Promise<Set<string>> {
+    if (taskExternalIds.length === 0) {
+      return new Set();
+    }
+    const closed = await tx.agentLogEvent.findMany({
+      where: {
+        projectId,
+        taskExternalId: { in: [...taskExternalIds] },
+        statusWord: { in: TERMINAL_STATUS_WORDS },
+      },
+      distinct: ['taskExternalId'],
+      select: { taskExternalId: true },
+    });
+    return new Set(closed.map((event) => event.taskExternalId!));
+  }
 }

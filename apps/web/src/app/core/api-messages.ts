@@ -86,8 +86,8 @@ const EXACT: Record<string, string> = {
     'La solicitud no es válida: volver a abrir el formulario.',
   // Conflicts.
   'Conflict already resolved': 'El conflicto ya estaba resuelto.',
-  'RESTORE_ROW only applies to a task whose row disappeared from the Roadmap':
-    'Restaurar la fila solo corresponde a una tarea cuya fila desapareció del Roadmap.',
+  'Only a task removed because its row left the Roadmap can have it restored':
+    'Solo se puede restaurar la fila de una tarea eliminada porque su fila salió del Roadmap.',
   "The document's status is not one PM Hub knows; choose a status (MANUAL_EDIT) or dismiss the conflict":
     'El estado del documento no es uno que PM Hub conozca: elegir un estado a mano o descartar el conflicto.',
   'manualValue is required for MANUAL_EDIT': 'Para editar a mano hace falta un valor.',

@@ -6,6 +6,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
+import { PrismaService } from './../src/prisma/prisma.service.js';
 import { assignProjectRole } from './helpers/roles.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
 
@@ -36,6 +37,7 @@ ${row}
 
 describe('Conflicts (resolve — e2e, brief §26)', () => {
   let app: INestApplication<App>;
+  let prisma: PrismaService;
   let ownerToken: string;
 
   beforeEach(async () => {
@@ -45,6 +47,7 @@ describe('Conflicts (resolve — e2e, brief §26)', () => {
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
+    prisma = moduleFixture.get(PrismaService);
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
@@ -235,7 +238,7 @@ describe('Conflicts (resolve — e2e, brief §26)', () => {
       .expect(400);
   });
 
-  it('restricts MANUAL_EDIT on a disappeared-row conflict to its own contested fields — externalId is shown but never editable', async () => {
+  it('restricts MANUAL_EDIT on a disappeared-row conflict an earlier version left open to its own contested fields — externalId is shown but never editable', async () => {
     const docsPath = createScratchDocsPath();
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
@@ -244,17 +247,16 @@ describe('Conflicts (resolve — e2e, brief §26)', () => {
     );
     const projectId = await createProjectAt(docsPath);
     await request(server()).post(`/projects/${projectId}/sync`).set('Authorization', auth()).expect(201);
-    writeFileSync(path.join(docsPath, 'Roadmap.md'), roadmapWithActiveRow('| — | — | — | — | — | — |'), 'utf-8');
-    await request(server()).post(`/projects/${projectId}/sync`).set('Authorization', auth()).expect(201);
-
-    const conflicts = await request(server())
-      .get(`/projects/${projectId}/conflicts`)
-      .set('Authorization', auth())
-      .expect(200);
-    const conflict = conflicts.body.find(
-      (c: { kind: string }) => c.kind === 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG',
-    );
-    expect(conflict.localVersion.externalId).toBe('PMH-2');
+    const synced = await prisma.task.findFirstOrThrow({ where: { projectId, externalId: 'PMH-2' } });
+    const conflict = await prisma.conflict.create({
+      data: {
+        projectId,
+        kind: 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG',
+        entityType: 'Task',
+        entityId: synced.id,
+        localVersion: { externalId: 'PMH-2', status: 'PENDIENTE', roadmapTable: 'ACTIVE' },
+      },
+    });
 
     // externalId is in localVersion (shown for context) but has no
     // validator — must still be rejected, never silently written.

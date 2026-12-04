@@ -1,6 +1,6 @@
 import { ledgerDiverges } from './ledger-stage.js';
 import { ProjectHierarchy } from './hierarchy.service.js';
-import { TaskCard, TaskPriority, TaskStatus } from './tasks.service.js';
+import { StatusFilter, TaskCard, TaskPriority, TaskStatus } from './tasks.service.js';
 
 /** Brief §15 "agrupamiento": swimlanes across the five Kanban columns. */
 export type BoardGroupBy = 'none' | 'assignee' | 'phase' | 'epic' | 'priority';
@@ -15,8 +15,11 @@ export const UNASSIGNED = '__unassigned__';
 export interface BoardFilters {
   /** Matches the title or the Roadmap ID. */
   search: string;
-  /** Only the tasks in this column of the board (Roadmap TASK-53), or null for every column. */
-  status: TaskStatus | null;
+  /**
+   * Only the tasks in this column of the board (Roadmap TASK-53), or the removed ones, which only the
+   * list has (Roadmap GAP-77); null for every column.
+   */
+  status: StatusFilter | null;
   /** An actor id, `UNASSIGNED`, or null for everyone. */
   assigneeId: string | null;
   priority: TaskPriority | null;

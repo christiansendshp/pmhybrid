@@ -133,6 +133,22 @@ export class TasksController {
     );
   }
 
+  /** Writes the row of a task the document removed back into it (Roadmap GAP-77); needs `task.write`. */
+  @Post(':taskId/restore-row')
+  restoreRow(
+    @Param('projectId') projectId: string,
+    @Param('taskId') taskId: string,
+    @CurrentActorId() requesterActorId: string,
+    @CurrentAuditOrigin() origin: AuditOrigin,
+  ) {
+    return this.tasksService.restoreRow(
+      projectId,
+      taskId,
+      requesterActorId,
+      origin,
+    );
+  }
+
   @Post(':taskId/assign')
   assign(
     @Param('projectId') projectId: string,

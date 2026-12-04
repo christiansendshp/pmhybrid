@@ -118,6 +118,15 @@ describe('the board view in a query string (Roadmap UX-02b)', () => {
     ]);
   });
 
+  it('reads the removed tasks of the list from the address and asks the table for them (Roadmap GAP-77)', () => {
+    const { filters } = paramsToView(fromRecord({ status: 'ELIMINADA' }));
+
+    expect([filters.status, filtersToTableQuery(filters).status]).toEqual([
+      'ELIMINADA',
+      'ELIMINADA',
+    ]);
+  });
+
   it('keeps the limits of the stale hours: an hour, and a year', () => {
     expect(paramsToView(fromRecord({ stale: '1' })).filters.staleHours).toBe(1);
     expect(paramsToView(fromRecord({ stale: '8760' })).filters.staleHours).toBe(8760);

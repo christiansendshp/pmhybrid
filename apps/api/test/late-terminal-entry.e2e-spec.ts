@@ -48,9 +48,9 @@ ${entry('2026-10-20T10:00:00Z', 'L-1', 'IN_PROGRESS', 'Work L-1')}${entry('2026-
 
 /**
  * A task whose row left the Roadmap is completed by a terminal entry of the ledger; when the row goes
- * first and the entry follows (the skill's `done` writes both), the conflict the first sync raised no
- * longer holds and closes itself; and an entry stored before the parser read the Name after its status
- * is read as the word it says (Roadmap BUG-18).
+ * first and the entry follows (the skill's `done` writes both), the task the first sync removed comes
+ * back, done (Roadmap GAP-77); and an entry stored before the parser read the Name after its status is
+ * read as the word it says (Roadmap BUG-18).
  */
 describe('A closing entry that comes after the row left (e2e, Roadmap BUG-18)', () => {
   let app: INestApplication<App>;
@@ -102,7 +102,7 @@ describe('A closing entry that comes after the row left (e2e, Roadmap BUG-18)', 
     await sync(projectId);
     writeFileSync(path.join(docsPath, 'Roadmap.md'), roadmap(), 'utf-8');
     const run = await sync(projectId);
-    expect(run.summary.conflictsRaised).toBe(2);
+    expect(run.summary.tasksRemoved).toBe(2);
     return { projectId, docsPath };
   }
 
@@ -122,16 +122,18 @@ describe('A closing entry that comes after the row left (e2e, Roadmap BUG-18)', 
       where: { projectId, entityId, resolvedAt: null },
     });
 
-  it('asks about a task whose row left with nothing in the ledger to say why, and keeps it in development', async () => {
+  it('removes a task whose row left with nothing in the ledger to say why, in the status it had', async () => {
     const { projectId } = await rowsGone();
 
     const task = await taskOf(projectId, 'L-1');
 
-    expect(task.status).toBe('EN_DESARROLLO');
-    expect(await openConflicts(projectId, task.id)).toHaveLength(1);
+    expect(task).toMatchObject({
+      status: 'EN_DESARROLLO',
+      deletedAt: expect.any(Date),
+    });
   });
 
-  it('completes the task and closes the conflict by itself once the closing entry is written, and leaves the other one asking', async () => {
+  it('brings the task back done once the closing entry is written, and leaves the other one removed', async () => {
     const { projectId, docsPath } = await rowsGone();
     appendFileSync(
       path.join(docsPath, 'Agentslog.md'),
@@ -140,14 +142,16 @@ describe('A closing entry that comes after the row left (e2e, Roadmap BUG-18)', 
 
     const run = await sync(projectId);
 
-    const done = await taskOf(projectId, 'L-1');
-    expect(done.status).toBe('TERMINADA');
-    expect(await openConflicts(projectId, done.id)).toEqual([]);
-    expect(run.summary.completedViaRemoval).toBe(1);
-    expect(run.summary.conflictsClosed).toBeGreaterThanOrEqual(1);
-    const other = await taskOf(projectId, 'L-2');
-    expect(other.status).toBe('EN_DESARROLLO');
-    expect(await openConflicts(projectId, other.id)).toHaveLength(1);
+    expect(run.summary).toMatchObject({
+      tasksRestored: 1,
+      completedViaRemoval: 1,
+    });
+    expect(await taskOf(projectId, 'L-1')).toMatchObject({
+      status: 'TERMINADA',
+      deletedAt: null,
+      removalCause: null,
+    });
+    expect((await taskOf(projectId, 'L-2')).deletedAt).not.toBeNull();
   });
 
   it('reads an entry stored with its Name as the word it says: the task closes and the stored word is clean', async () => {
@@ -177,8 +181,7 @@ describe('A closing entry that comes after the row left (e2e, Roadmap BUG-18)', 
     await sync(projectId);
 
     const done = await taskOf(projectId, 'L-2');
-    expect(done.status).toBe('TERMINADA');
-    expect(await openConflicts(projectId, done.id)).toEqual([]);
+    expect(done).toMatchObject({ status: 'TERMINADA', deletedAt: null });
     const stored = await prisma.agentLogEvent.findFirstOrThrow({
       where: { projectId, taskExternalId: 'L-2', canonicalStatus: 'DONE' },
     });

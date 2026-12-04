@@ -50,6 +50,16 @@ describe('TasksService: what the review queue needs (Roadmap TASK-19)', () => {
     await result;
   });
 
+  it('asks to restore the row of a removed task (Roadmap GAP-77)', async () => {
+    const result = service.restoreRow('p1', 't1');
+
+    const request = backend.expectOne(`${url}/t1/restore-row`);
+    request.flush({ id: 't1' });
+    await result;
+
+    expect(request.request.method).toBe('POST');
+  });
+
   it("reads a task's comments", async () => {
     const result = service.listComments('p1', 't1');
 

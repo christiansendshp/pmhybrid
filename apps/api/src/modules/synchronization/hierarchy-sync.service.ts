@@ -75,7 +75,10 @@ export class HierarchySyncService {
       where: { parentTaskId: task.id },
       data: { parentTaskId: null },
     });
-    await tx.task.update({ where: { id: task.id }, data: { deletedAt } });
+    await tx.task.update({
+      where: { id: task.id },
+      data: { deletedAt, removalCause: 'STRUCTURAL' },
+    });
     await this.audit.record(
       {
         projectId: task.projectId,

@@ -45,7 +45,7 @@ const KIND_EXPLANATIONS: Record<ConflictKind, string> = {
   QA_APPROVAL_REQUIRED:
     'El documento da esta tarea por terminada, pero está en QA y este proyecto exige que alguien con permiso de aprobar QA la apruebe. Aprobar la da por terminada; dejarla en QA conserva el estado de la app y lo escribe en el documento.',
   ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG:
-    'La fila de esta tarea ya no está en el Roadmap, y no se encontró una entrada DONE para ella en el Agentslog — puede haberse quitado de otra forma, o puede ser un error. Si el trabajo sigue pendiente, restaura la fila: se escribe de nuevo con los datos de la tarea.',
+    'La fila de esta tarea salió del Roadmap sin una entrada DONE en el Agentslog. Las versiones anteriores preguntaban qué hacer; ahora la tarea pasa a ELIMINADA en la siguiente sincronización, y desde la lista de eliminadas se puede restaurar la fila.',
 };
 
 /** One field of an in-progress MANUAL_EDIT form: its current draft value and how to edit it. */
@@ -61,7 +61,6 @@ interface ManualField {
  * DISMISSED. Never auto-resolved — docs/synchronization.md "Conflicts".
  */
 const CONFLICT_RESOLVE = 'conflict.resolve';
-const TASK_WRITE = 'task.write';
 const TASK_QA_APPROVE = 'task.qa.approve';
 
 @Component({
@@ -88,8 +87,6 @@ export class Conflicts implements OnInit {
   readonly canResolve = computed(() => this.context.permissions().includes(CONFLICT_RESOLVE));
   /** Closing a task that is in QA is the QA role's word: it needs `task.qa.approve` (Roadmap GAP-41). */
   readonly canApprove = computed(() => this.context.permissions().includes(TASK_QA_APPROVE));
-  /** Writing a row back into the Roadmap is writing a task: it needs `task.write` too (Roadmap GAP-46). */
-  readonly canRestoreRow = computed(() => this.context.permissions().includes(TASK_WRITE));
 
   readonly statuses = KANBAN_STATUSES;
   readonly roadmapTables = ROADMAP_TABLES;

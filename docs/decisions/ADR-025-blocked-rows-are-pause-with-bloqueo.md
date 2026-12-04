@@ -6,7 +6,7 @@
 
 ## Decision
 
-A task that cannot go on until a person answers stays a `PAUSE` row with category `BLOQUEO`, with `BLOQUEADA` and the cause at the start of its Description: the skill's status words (`TODO IN_PROGRESS PAUSE DONE`) are not extended. A PM Hub task whose Roadmap row left with no closing entry stays open until a person settles it in the app (BR-003), and no agent writes to the live database
+A task that cannot go on until a person answers stays a `PAUSE` row with category `BLOQUEO`, with `BLOQUEADA` and the cause at the start of its Description: the skill's status words (`TODO IN_PROGRESS PAUSE DONE`) are not extended. A PM Hub task whose Roadmap row left with no closing entry stayed open until a person settled it in the app (replaced on this point by ADR-041), and no agent writes to the live database
 
 ## Reason
 

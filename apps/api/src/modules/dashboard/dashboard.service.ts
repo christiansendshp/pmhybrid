@@ -132,7 +132,8 @@ export class DashboardService {
         take: 30,
       }),
       this.prisma.taskAssignment.findMany({
-        where: { task: { projectId: { in: projectIds } } },
+        // A removed task has left the panels (Roadmap GAP-77); its assignment stays in its history.
+        where: { task: { projectId: { in: projectIds }, deletedAt: null } },
         orderBy: { assignedAt: 'desc' },
         take: 10,
         include: {

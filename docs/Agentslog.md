@@ -18,19 +18,19 @@ segments live in `docs/history/`.
 
 ## Previous segment
 
-- Archive: `docs/history/Agentslog-20261204-011.md`
-- SHA-256: `d838cab44d7028363064d1d56e9b6db2403ebb59bdfce2f664fbfced7e5aa638`
+- Archive: `docs/history/Agentslog-20261204-013.md`
+- SHA-256: `219797d0e07f6bb6daf338a502da22466d7a325d3fc87775c4dcb5f4f413a9e6`
 
 ## Entries
 
 ## [2026-12-04T15:03:52Z] | claude-sonnet-5-5 | TASK-24 | PAUSE | Register the agents of SMARTHR with their aliases
-- Summary: carried forward from docs/history/Agentslog-20261204-011.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261204-011.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261204-013.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261204-013.md for detail
 
 ## [2026-10-26T23:32:46Z] | claude-sonnet-5-5 | FEATURE-10 | PAUSE | Agents identify themselves, and the app knows who they are
-- Summary: carried forward from docs/history/Agentslog-20261204-011.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261204-011.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261204-013.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261204-013.md for detail
 
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
-- Summary: carried forward from docs/history/Agentslog-20261204-011.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261204-011.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261204-013.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261204-013.md for detail

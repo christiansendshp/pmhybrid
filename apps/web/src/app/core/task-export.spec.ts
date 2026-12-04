@@ -34,7 +34,8 @@ function card(overrides: Partial<TaskCard> = {}): TaskCard {
     completedAt: null,
     statusChangedAt: '2026-10-01T23:30:00.000Z',
     instantClose: false,
-    rowGone: false,
+    deletedAt: null,
+    removalCause: null,
     ledgerStage: null,
     ledgerNote: null,
     reviewerActorId: 'ana',
@@ -107,6 +108,26 @@ describe('the tasks as a CSV file (Roadmap TASK-53)', () => {
       'PMH-1;Build API;EN DESARROLLO;Alta;Codex;Agente IA;Claude Sonnet 5.5;Ana García;Build;' +
         'Public API;46;Sí;Waiting on credentials;2026-12-31;2026-12-20;2026-10-01 23:30;2026-10-02 08:05',
     );
+  });
+
+  it('writes a removed task as ELIMINADA, whatever status it was in (Roadmap GAP-77)', () => {
+    const removed = card({ deletedAt: '2026-12-04T12:00:00.000Z', removalCause: 'ROADMAP' });
+
+    const row = linesOf(tasksCsv([removed], HIERARCHY, 'UTC'))[1];
+
+    expect(row.split(';')[2]).toBe('ELIMINADA');
+  });
+
+  it('gives a removed task no progress, rather than a zero (Roadmap GAP-77)', () => {
+    const removed = card({
+      deletedAt: '2026-12-04T12:00:00.000Z',
+      removalCause: 'ROADMAP',
+      computedProgress: 0,
+    });
+
+    const row = linesOf(tasksCsv([removed], HIERARCHY, 'UTC'))[1];
+
+    expect(row.split(';')[10]).toBe('');
   });
 
   it('leaves empty what a task does not have', () => {

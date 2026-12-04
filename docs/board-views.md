@@ -25,22 +25,22 @@ state, so what is filtered on one is filtered on the other.
 untouched board has a clean address. A value the board does not know is ignored, never an error: a
 hand-edited or an old link still opens.
 
-| Parameter   | Meaning                                                             | Values                                                              |
-| ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `q`         | Search by title or Roadmap ID                                       | any text                                                            |
-| `status`    | Only the tasks in this column of the board                          | `PENDIENTE`, `ASIGNADA`, `EN_DESARROLLO`, `QA`, `TERMINADA`         |
-| `assignee`  | Assignee                                                            | an actor id, or `__unassigned__`                                    |
-| `priority`  | Priority                                                            | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                 |
-| `phase`     | Phase                                                               | a phase id                                                          |
-| `epic`      | Epic                                                                | an epic id                                                          |
-| `blocked`   | Only the blocked                                                    | `1`                                                                 |
-| `stale`     | Only the unfinished tasks that have not moved for more than N hours | a whole number from 1 to 8760 (the toolbar offers 24, 72, 168, 720) |
-| `kind`      | Only the tasks whose assignee is a person or an agent               | `HUMAN`, `AI_AGENT`                                                 |
-| `reviewer`  | Only the tasks this actor was asked to review                       | an actor id                                                         |
-| `divergent` | Only the tasks whose ledger and board disagree about the stage      | `1`                                                                 |
-| `instant`   | Only the tasks closed within minutes of starting                    | `1`                                                                 |
-| `group`     | Swimlanes                                                           | `assignee`, `phase`, `epic`, `priority`                             |
-| `sort`      | Order inside every column                                           | `priority`, `dueDate`, `progress`, `updated`, `externalId`          |
+| Parameter   | Meaning                                                             | Values                                                                               |
+| ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `q`         | Search by title or Roadmap ID                                       | any text                                                                             |
+| `status`    | Only the tasks in this column of the board, or the removed ones     | `PENDIENTE`, `ASIGNADA`, `EN_DESARROLLO`, `QA`, `TERMINADA`, `ELIMINADA` (list only) |
+| `assignee`  | Assignee                                                            | an actor id, or `__unassigned__`                                                     |
+| `priority`  | Priority                                                            | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                                  |
+| `phase`     | Phase                                                               | a phase id                                                                           |
+| `epic`      | Epic                                                                | an epic id                                                                           |
+| `blocked`   | Only the blocked                                                    | `1`                                                                                  |
+| `stale`     | Only the unfinished tasks that have not moved for more than N hours | a whole number from 1 to 8760 (the toolbar offers 24, 72, 168, 720)                  |
+| `kind`      | Only the tasks whose assignee is a person or an agent               | `HUMAN`, `AI_AGENT`                                                                  |
+| `reviewer`  | Only the tasks this actor was asked to review                       | an actor id                                                                          |
+| `divergent` | Only the tasks whose ledger and board disagree about the stage      | `1`                                                                                  |
+| `instant`   | Only the tasks closed within minutes of starting                    | `1`                                                                                  |
+| `group`     | Swimlanes                                                           | `assignee`, `phase`, `epic`, `priority`                                              |
+| `sort`      | Order inside every column                                           | `priority`, `dueDate`, `progress`, `updated`, `externalId`                           |
 
 The board also remembers, for the length of the session, what each project's board was left with: a
 link back to the board that carries no query (a breadcrumb, the tab) finds the filters where they were
@@ -91,6 +91,16 @@ status asked leaves the view, as with any filter. The queue of reviews is always
 not offer the filter, and says "Esta vista no usa: estado." when one is carried to it. **Limpiar filtros**
 stays there on purpose: it is how a person drops the carried status from that view, although the queue
 looks the same, so the next view is not narrowed by it.
+
+## Removed tasks (Roadmap GAP-77)
+
+A removed task is on no panel. The **list** alone can ask for them: **Estado** offers `ELIMINADA` there
+and nowhere else, and the other views say "Esta vista no usa: estado." when it is carried to them, as the
+queue of reviews does with any status. Each removed row says what removed it ("Salió del Roadmap" or
+"Quitada en la app"), when, and the status it had; its title is not a link, because a removed task has no
+page. A task the Roadmap removed offers **Restaurar la fila** to whoever may write tasks
+(`docs/synchronization.md`, "Removed rows, and rows that come back"). The export writes `ELIMINADA` as
+the status of such a row and leaves its progress empty.
 
 **Exportar CSV**, on the board and on the list, downloads the tasks the filters keep and nothing else,
 as `tareas-<project>-<day>.csv`. It only reads, so any member who sees the project may use it.
@@ -234,8 +244,6 @@ Besides what the board always showed, a card says in words (never by colour alon
 kind and model, how long the task has been in its stage ("en QA hace 2 d", from `statusChangedAt`, in
 elapsed time so a day boundary or a time zone changes nothing; none for a finished task), the reviewer
 while it is in QA, an instant close, a disagreement between ledger and board ("Registro: QA · PM Hub:
-EN DESARROLLO"), that the task has **lost its row** ("Sin fila en el Roadmap: hay un conflicto
-abierto", with a link to the Conflicts page: the row left the Roadmap, the ledger does not say the task
-was closed, and the conflict about it is still open; Roadmap GAP-47, `rowGone` on the card), and, when
+EN DESARROLLO"), and, when
 the card is hovered or has focus, the start of the latest ledger line
 (120 characters), which the title link also carries as its description for a screen reader.

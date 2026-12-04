@@ -299,6 +299,84 @@ describe('Hierarchy of a YAML Roadmap (e2e, Roadmap GAP-35d)', () => {
       });
     });
 
+    it('brings the retired task back when its entry is a task again (Roadmap GAP-77)', async () => {
+      const docsPath = createScratchDocsPath();
+      const file = path.join(docsPath, 'Roadmap.md');
+      writeFileSync(file, roadmap(entry('HP-1', 'TASK')), 'utf-8');
+      const projectId = await createProject(docsPath);
+      await sync(projectId);
+      const before = await taskOf(projectId, 'HP-1');
+      writeFileSync(file, roadmap(entry('HP-1', 'PHASE')), 'utf-8');
+      await sync(projectId);
+
+      writeFileSync(file, roadmap(entry('HP-1', 'TASK')), 'utf-8');
+      const run = await sync(projectId);
+
+      expect(run.body.summary).toMatchObject({
+        tasksRestored: 1,
+        tasksCreated: 0,
+      });
+      expect(await taskOf(projectId, 'HP-1')).toMatchObject({ id: before.id });
+    });
+
+    it('does not put a task back under a removed parent its entry still names, until the parent returns (Roadmap GAP-77)', async () => {
+      const docsPath = createScratchDocsPath();
+      const file = path.join(docsPath, 'Roadmap.md');
+      const both = roadmap(
+        entry('HT-1', 'TASK'),
+        entry('HT-2', 'TASK', 'HT-1'),
+      );
+      writeFileSync(file, both, 'utf-8');
+      const projectId = await createProject(docsPath);
+      await sync(projectId);
+      const parent = await taskOf(projectId, 'HT-1');
+      const parentOfChild = async () =>
+        (await taskOf(projectId, 'HT-2')).parentTaskId;
+
+      writeFileSync(file, roadmap(entry('HT-2', 'TASK', 'HT-1')), 'utf-8');
+      await sync(projectId);
+      // This run reads the child's chain with its parent already removed.
+      await sync(projectId);
+      const whileGone = await parentOfChild();
+      writeFileSync(file, both, 'utf-8');
+      await sync(projectId);
+
+      expect([whileGone, await parentOfChild()]).toEqual([null, parent.id]);
+    });
+
+    it('no longer lists a removed task whose entry returns as a phase (Roadmap GAP-77)', async () => {
+      const docsPath = createScratchDocsPath();
+      const file = path.join(docsPath, 'Roadmap.md');
+      writeFileSync(
+        file,
+        roadmap(entry('HP-1', 'TASK'), entry('HT-1', 'TASK')),
+        'utf-8',
+      );
+      const projectId = await createProject(docsPath);
+      await sync(projectId);
+      writeFileSync(file, roadmap(entry('HT-1', 'TASK')), 'utf-8');
+      await sync(projectId);
+      const removedIds = async () => {
+        const res = await request(server())
+          .get(`/projects/${projectId}/task-table?status=ELIMINADA`)
+          .set('Authorization', auth())
+          .expect(200);
+        return (res.body.items as { externalId: string }[]).map(
+          (task) => task.externalId,
+        );
+      };
+      const whileGone = await removedIds();
+
+      writeFileSync(
+        file,
+        roadmap(entry('HP-1', 'PHASE'), entry('HT-1', 'TASK')),
+        'utf-8',
+      );
+      await sync(projectId);
+
+      expect([whileGone, await removedIds()]).toEqual([['HP-1'], []]);
+    });
+
     it('keeps where a task sits when the entry above it leaves the document, and raises nothing for the epic that left', async () => {
       const docsPath = createScratchDocsPath();
       const file = path.join(docsPath, 'Roadmap.md');

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { ListTaskTableQueryDto } from './dto/list-task-table-query.dto.js';
+import {
+  ListTaskTableQueryDto,
+  REMOVED_FILTER,
+} from './dto/list-task-table-query.dto.js';
 import { InstantCloseService } from './instant-close.service.js';
 import { sortTaskRows } from './task-table.util.js';
 import { CARD_INCLUDE, TasksService } from './tasks.service.js';
@@ -80,7 +83,7 @@ export class TaskTableService {
     } else if (query.assignee) {
       and.push({ assigneeActorId: query.assignee });
     }
-    if (query.status) {
+    if (query.status && query.status !== REMOVED_FILTER) {
       and.push({ status: query.status });
     }
     if (query.priority) {
@@ -135,7 +138,13 @@ export class TaskTableService {
         },
       });
     }
-    return { projectId, deletedAt: null, AND: and };
+    // The removed tasks are listed only when asked for (Roadmap GAP-77): the ones a person removed and the
+    // ones whose row left the Roadmap, not the entries retired because they turned out to be a phase or epic.
+    const listed: Prisma.TaskWhereInput =
+      query.status === REMOVED_FILTER
+        ? { deletedAt: { not: null }, removalCause: { in: ['APP', 'ROADMAP'] } }
+        : { deletedAt: null };
+    return { projectId, ...listed, AND: and };
   }
 
   /**

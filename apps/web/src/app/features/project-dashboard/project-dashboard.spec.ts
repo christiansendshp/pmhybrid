@@ -346,6 +346,24 @@ describe('ProjectDashboard — role assignment (brief §4)', () => {
     expect(text).not.toContain('PARTIAL');
   });
 
+  it('says how many tasks the last sync removed and brought back (Roadmap GAP-77)', async () => {
+    listSyncRuns.mockResolvedValue([
+      {
+        id: 's3',
+        projectId: 'p1',
+        startedAt: '2026-12-04T10:00:00.000Z',
+        finishedAt: '2026-12-04T10:00:02.000Z',
+        trigger: 'SCHEDULED',
+        status: 'SUCCESS',
+        summary: { tasksRemoved: 2, tasksRestored: 1 },
+      },
+    ]);
+    const { fixture } = await render();
+
+    const text = (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
+    expect(text).toContain('(0 creadas, 0 actualizadas, 0 conflictos, 2 eliminadas, 1 restaurada)');
+  });
+
   it('lists the dependencies left unlinked because they would close a loop (Roadmap BUG-06c)', async () => {
     listSyncRuns.mockResolvedValue([
       {

@@ -4,7 +4,7 @@ import type { ProjectHierarchy } from './hierarchy.service.js';
 import { label } from './labels.js';
 import { slug } from './report.js';
 import { KANBAN_STATUSES, statusLabel } from './task-status-policy.js';
-import type { TaskCard, TaskTablePage } from './tasks.service.js';
+import { listedStatus, type TaskCard, type TaskTablePage } from './tasks.service.js';
 
 /** The largest page the table of tasks hands out (`MAX_PAGE_SIZE` in the API); a larger one is refused. */
 export const EXPORT_PAGE_SIZE = 500;
@@ -55,7 +55,7 @@ function columns(hierarchy: ProjectHierarchy, stamp: (iso: string) => string): C
   return [
     ['ID', (card) => card.externalId ?? ''],
     ['Título', (card) => card.title],
-    ['Estado', (card) => statusLabel(card.status)],
+    ['Estado', (card) => statusLabel(listedStatus(card))],
     ['Prioridad', (card) => (card.priority ? label('priority', card.priority) : '')],
     ['Responsable', (card) => card.assignee?.displayName ?? ''],
     ['Tipo de responsable', (card) => (card.assignee ? actorKindLabel(card.assignee.kind) : '')],
@@ -63,8 +63,9 @@ function columns(hierarchy: ProjectHierarchy, stamp: (iso: string) => string): C
     ['Revisor', (card) => card.reviewer?.displayName ?? ''],
     ['Fase', (card) => nameOf(hierarchy.phases, card.phaseId)],
     ['Épica', (card) => nameOf(hierarchy.epics, card.epicId)],
-    // A whole number: a decimal point is not a decimal mark to a Spanish Excel.
-    ['Avance (%)', (card) => String(Math.round(card.computedProgress))],
+    // A whole number: a decimal point is not a decimal mark to a Spanish Excel. A removed task counts
+    // towards no progress, so it is given none rather than a zero (Roadmap GAP-77).
+    ['Avance (%)', (card) => (card.deletedAt ? '' : String(Math.round(card.computedProgress)))],
     ['Bloqueada', (card) => (isBlocked(card) ? 'Sí' : 'No')],
     ['Motivo del bloqueo', (card) => card.blockedReason ?? ''],
     ['Vence', (card) => day(card.dueDate)],

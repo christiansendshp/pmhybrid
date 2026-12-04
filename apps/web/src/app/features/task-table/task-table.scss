@@ -63,6 +63,16 @@
   color: var(--mat-sys-primary);
 }
 
+// A removed task is read, not opened: its title is not coloured as a link.
+.task-table__gone {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.task-table__restore {
+  display: block;
+  margin-top: var(--space-1);
+}
+
 .task-table__muted,
 .task-table__model {
   color: var(--mat-sys-on-surface-variant);

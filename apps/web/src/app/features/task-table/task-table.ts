@@ -7,11 +7,14 @@ import { BoardFilters } from '../../core/board.js';
 import { ListState, filtersToTableQuery } from '../../core/board-query.js';
 import { describeHttpError } from '../../core/http-error.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
+import { ProjectContext } from '../../core/project-context.js';
 import { elapsedText } from '../../core/stage-age.js';
 import { statusLabel } from '../../core/task-status-policy.js';
-import { TaskCard, TaskTableSort, TasksService } from '../../core/tasks.service.js';
+import { TaskCard, TaskTableSort, TasksService, listedStatus } from '../../core/tasks.service.js';
 import { LabelPipe } from '../../shared/label.pipe.js';
 import { ShortTitlePipe } from '../../shared/short-title.pipe.js';
+
+const TASK_WRITE = 'task.write';
 
 /** How many tasks a page of the table holds (Roadmap TASK-18). */
 export const TABLE_PAGE_SIZE = 50;
@@ -36,6 +39,14 @@ interface Column {
 })
 export class TaskTable {
   private readonly tasksService = inject(TasksService);
+  private readonly context = inject(ProjectContext, { optional: true });
+
+  /** Writing a removed task's row back into the Roadmap is writing a task; the API enforces it (Roadmap GAP-77). */
+  readonly canRestore = computed(() => this.context?.permissions().includes(TASK_WRITE) ?? false);
+  readonly restoringId = signal<string | null>(null);
+  readonly restoreError = signal<string | null>(null);
+  /** Bumped when a row is restored here, so the page is read again. */
+  private readonly restored = signal(0);
 
   readonly projectId = input.required<string>();
   readonly filters = input.required<BoardFilters>();
@@ -66,11 +77,12 @@ export class TaskTable {
   readonly error = signal<string | null>(null);
 
   readonly statusLabel = statusLabel;
+  readonly statusOf = listedStatus;
   readonly kindLabel = actorKindLabel;
   readonly ledgerDiverges = ledgerDiverges;
   readonly divergenceText = ledgerDivergenceText;
   readonly elapsed = (card: TaskCard) =>
-    card.status === 'TERMINADA' ? '—' : elapsedText(card.statusChangedAt);
+    card.status === 'TERMINADA' || card.deletedAt ? '—' : elapsedText(card.statusChangedAt);
 
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / TABLE_PAGE_SIZE)));
   readonly firstShown = computed(() =>
@@ -87,6 +99,7 @@ export class TaskTable {
   private readonly reload = effect(() => {
     const list = this.list();
     this.reloadToken();
+    this.restored();
     const query = {
       ...filtersToTableQuery(this.filters()),
       sort: list.sort,
@@ -126,6 +139,23 @@ export class TaskTable {
       if (ask === this.asked) {
         this.loading.set(false);
       }
+    }
+  }
+
+  /** Writes the removed task's row back into the Roadmap: the task returns to the board, and leaves this list. */
+  async restore(card: TaskCard): Promise<void> {
+    if (this.restoringId() !== null) {
+      return;
+    }
+    this.restoringId.set(card.id);
+    this.restoreError.set(null);
+    try {
+      await this.tasksService.restoreRow(this.projectId(), card.id);
+      this.restored.update((count) => count + 1);
+    } catch (error) {
+      this.restoreError.set(describeHttpError(error, 'No se pudo restaurar la fila.'));
+    } finally {
+      this.restoringId.set(null);
     }
   }
 

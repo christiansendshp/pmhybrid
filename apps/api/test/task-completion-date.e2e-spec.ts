@@ -6,6 +6,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
+import { PrismaService } from './../src/prisma/prisma.service.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
 
 function roadmap(...rows: string[]): string {
@@ -42,6 +43,7 @@ const row = (id: string, status: string) =>
  */
 describe('Task completion date and the LEAF_EQUAL_WEIGHT rollup (e2e, Roadmap GAP-36d)', () => {
   let app: INestApplication<App>;
+  let prisma: PrismaService;
   let ownerToken: string;
   let ownerId: string;
 
@@ -54,6 +56,7 @@ describe('Task completion date and the LEAF_EQUAL_WEIGHT rollup (e2e, Roadmap GA
       new ValidationPipe({ whitelist: true, transform: true }),
     );
     await app.init();
+    prisma = moduleFixture.get(PrismaService);
 
     const login = await request(app.getHttpServer())
       .post('/auth/login')
@@ -252,11 +255,19 @@ describe('Task completion date and the LEAF_EQUAL_WEIGHT rollup (e2e, Roadmap GA
     it('is set when a conflict is resolved by finishing the task', async () => {
       const docsPath = createScratchDocsPath();
       const file = path.join(docsPath, 'Roadmap.md');
-      writeFileSync(file, roadmap(row('CD-4', 'IN_PROGRESS')), 'utf-8');
+      writeFileSync(file, roadmap(row('CD-4', 'TODO')), 'utf-8');
       const projectId = await createProject(docsPath);
       await sync(projectId);
-      // The row goes, with no log entry to say why: a question for a person.
-      writeFileSync(file, roadmap(), 'utf-8');
+      const task = await prisma.task.findFirstOrThrow({
+        where: { projectId, externalId: 'CD-4' },
+      });
+      // The document finishes the task and, before a sync reads that, PM Hub assigns it: a question for a person.
+      writeFileSync(file, roadmap(row('CD-4', 'DONE')), 'utf-8');
+      await request(server())
+        .post(`/projects/${projectId}/tasks/${task.id}/assign`)
+        .set('Authorization', auth())
+        .send({ actorId: ownerId })
+        .expect(201);
       await sync(projectId);
       const open = await request(server())
         .get(`/projects/${projectId}/conflicts?resolved=false`)

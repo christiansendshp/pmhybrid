@@ -29,6 +29,13 @@ export const TASK_TABLE_SORTS = [
 ] as const;
 export type TaskTableSort = (typeof TASK_TABLE_SORTS)[number];
 
+/**
+ * The status filter that lists the removed tasks (Roadmap GAP-77). It is no status of a task: a removed one
+ * keeps the status it had, and is listed only when asked for by this name.
+ */
+export const REMOVED_FILTER = 'ELIMINADA';
+const STATUS_FILTERS = [...Object.values(TaskStatus), REMOVED_FILTER];
+
 /** The value a flag takes in an address: `1` or `true`. Anything else is off, not an error, like the board's own address. */
 const flag = Transform(({ value }: { value: unknown }) =>
   value === '1' || value === 'true' || value === true ? true : undefined,
@@ -52,10 +59,10 @@ export class ListTaskTableQueryDto {
   @MaxLength(LIMITS.ID)
   assignee?: string;
 
-  /** Only the tasks in this column of the board (Roadmap TASK-53). */
-  @IsEnum(TaskStatus)
+  /** Only the tasks in this column of the board (Roadmap TASK-53), or only the removed ones (Roadmap GAP-77). */
+  @IsIn(STATUS_FILTERS)
   @IsOptional()
-  status?: TaskStatus;
+  status?: TaskStatus | typeof REMOVED_FILTER;
 
   @IsEnum(TaskPriority)
   @IsOptional()

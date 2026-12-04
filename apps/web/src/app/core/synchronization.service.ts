@@ -37,6 +37,9 @@ export interface SyncRunSummary {
   tasksUpdated?: number;
   tableChanged?: number;
   completedViaRemoval?: number;
+  /** Tasks removed because their row left with no closing entry, and removed tasks brought back (Roadmap GAP-77). */
+  tasksRemoved?: number;
+  tasksRestored?: number;
   conflictsRaised?: number;
   dependenciesLinked?: number;
   assigneesUpdated?: number;

@@ -7,14 +7,14 @@ import { KanbanPage } from '../../pages/kanban.page';
 import { MyProjectsPage } from '../../pages/my-projects.page';
 import { Notifications } from '../../pages/notifications.page';
 import { ProjectShell } from '../../pages/project-shell.page';
-import { TaskDetailPage, seededTaskId } from '../../pages/task-detail.page';
 import { PERSONAS, WEBSITE } from '../../personas/personas';
 
 /**
- * Bloque 5 — Lo que la sincronización no puede aplicar sola: una fila que
- * desaparece del Roadmap sin entrada DONE en el Agentslog (BR-003: no se da por
- * terminada ni por borrada) y una entrada del Roadmap que no se puede leer
- * (el resto sincroniza igual y la ilegible queda informada).
+ * Bloque 5 — Una fila que desaparece del Roadmap sin entrada DONE en el
+ * Agentslog (BR-003: no se da por terminada; la tarea queda ELIMINADA, fuera de
+ * los paneles, y se puede restaurar), y lo que la sincronización no puede
+ * aplicar: una entrada del Roadmap que no se puede leer (el resto sincroniza
+ * igual y la ilegible queda informada).
  */
 resetBeforeAll();
 useRole('admin');
@@ -22,12 +22,12 @@ useRole('admin');
 const WR6_ROW =
   '| WR-6 | Launch checklist | All launch checklist items verified | PENDIENTE | WR-4 |\n';
 
-test('una fila que desaparece del Roadmap queda señalada, y "Restaurar la fila" la devuelve', async ({
+test('una fila que desaparece del Roadmap deja la tarea ELIMINADA, y "Restaurar la fila" la devuelve', async ({
   page,
 }) => {
   const shell = new ProjectShell(page);
   const kanban = new KanbanPage(page);
-  const conflicts = new ConflictsPage(page);
+  const removed = page.getByRole('row').filter({ hasText: 'WR-6' });
 
   await shell.goto(WEBSITE.id);
   await shell.syncNow();
@@ -35,40 +35,37 @@ test('una fila que desaparece del Roadmap queda señalada, y "Restaurar la fila"
     editDoc(DEMO_DOCS.website, 'Roadmap.md', WR6_ROW, '');
     await shell.syncNow();
   });
-  await test.step('Entonces la tarjeta de WR-6 sigue en el tablero y avisa que no tiene fila', async () => {
-    await kanban.goto(WEBSITE.id);
-    const card = kanban.card('WR-6');
-    await expect(card).toContainText('Sin fila en el Roadmap');
-    await expect(card.getByRole('link', { name: 'hay un conflicto abierto' })).toBeVisible();
-  });
-  await test.step('Y su detalle lo dice con un enlace a Conflictos', async () => {
-    const detail = new TaskDetailPage(page);
-    await detail.goto(WEBSITE.id, seededTaskId(WEBSITE.id, 'WR-6'));
-    await expect(page.getByText('Sin fila en el Roadmap').first()).toBeVisible();
-    await expect(detail.statusLine()).toContainText('Estado: PENDIENTE');
-  });
-  await test.step('Y Conflictos tiene "Fila desaparecida del Roadmap" con Restaurar', async () => {
-    await conflicts.goto(WEBSITE.id);
-    // The card names the task by its link only (the diff lists what PM Hub holds for the row).
-    const card = conflicts.card('Fila desaparecida del Roadmap');
-    await expect(card).toHaveCount(1);
-    await expect(card.getByRole('link', { name: 'Tarea' })).toHaveAttribute('href', /task-wr-6/);
+  await test.step('Entonces la tarjeta de WR-6 sale del tablero y no queda ningún conflicto que resolver', async () => {
     await expect(
-      card.getByRole('button', { name: 'Restaurar la fila en el Roadmap' }),
-    ).toBeVisible();
-    await conflicts.resolve(card, 'Restaurar la fila en el Roadmap');
-    await expect(conflicts.empty).toBeVisible();
+      page.getByRole('status').filter({ hasText: 'Última sincronización' }),
+    ).toContainText('1 eliminada');
+    await kanban.goto(WEBSITE.id);
+    await expect(kanban.card('WR-4')).toBeVisible();
+    await expect(kanban.card('WR-6')).toHaveCount(0);
+    const conflicts = new ConflictsPage(page);
+    await conflicts.goto(WEBSITE.id);
+    await expect(conflicts.card('Fila desaparecida del Roadmap')).toHaveCount(0);
   });
-  await test.step('Entonces la fila vuelve al Roadmap y la tarjeta deja de avisar', async () => {
+  await test.step('Y la lista, pidiendo las eliminadas, la muestra como ELIMINADA, sin página propia', async () => {
+    await kanban.goto(WEBSITE.id, 'list?status=ELIMINADA');
+    await expect(removed).toContainText('ELIMINADA');
+    await expect(removed).toContainText('Salió del Roadmap');
+    await expect(removed.getByRole('link')).toHaveCount(0);
+  });
+  await test.step('Cuando el OWNER restaura la fila desde la lista', async () => {
+    await removed.getByRole('button', { name: 'Restaurar la fila de WR-6' }).click();
+    await expect(removed).toHaveCount(0);
+  });
+  await test.step('Entonces la fila vuelve al Roadmap y la tarjeta vuelve al tablero', async () => {
     const restored = readDoc(DEMO_DOCS.website, 'Roadmap.md')
       .split('\n')
       .filter((line) => line.startsWith('| WR-6 |'));
     expect(restored).toHaveLength(1);
     expect(restored[0]).toContain('Launch checklist');
+    await shell.goto(WEBSITE.id);
     await shell.syncNow();
     await kanban.goto(WEBSITE.id);
     await expect(kanban.card('WR-6')).toBeVisible();
-    await expect(kanban.card('WR-6')).not.toContainText('Sin fila en el Roadmap');
   });
 });
 

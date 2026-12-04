@@ -13,6 +13,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PermissionsResolverService } from '../../common/permissions-resolver.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService, diffFields } from '../audit/audit.service.js';
+import { RoadmapRemovalService } from '../synchronization/roadmap-removal.service.js';
 import {
   type RoadmapFieldEdit,
   WriteBackService,
@@ -127,6 +128,7 @@ export class TasksService {
     private readonly audit: AuditService,
     private readonly events: EventEmitter2,
     private readonly instantCloses: InstantCloseService,
+    private readonly removal: RoadmapRemovalService,
   ) {}
 
   /**
@@ -174,14 +176,6 @@ export class TasksService {
   async cardsOf(tasks: CardRow[]) {
     // Progress for the whole list from one batch of reads, not a query per task.
     const progress = await this.progressRollup.computeTasksProgress(tasks);
-    // Whose row left the Roadmap and has an open conflict about it (Roadmap GAP-47): one read for the list.
-    const rowGone =
-      tasks.length > 0
-        ? await this.tasksWithVanishedRow(
-            tasks[0].projectId,
-            tasks.map((task) => task.id),
-          )
-        : new Set<string>();
     // Closed within minutes of starting, in the ledger (Roadmap TASK-12): one read for the list.
     const instant =
       tasks.length > 0
@@ -196,7 +190,6 @@ export class TasksService {
         assignee: presentAssignee(assignee),
         computedProgress: progress.get(task.id) ?? 0,
         instantClose: task.externalId !== null && instant.has(task.externalId),
-        rowGone: rowGone.has(task.id),
         subtaskCounts: {
           total: subtasks.length,
           done: subtasks.filter(
@@ -216,7 +209,7 @@ export class TasksService {
 
   async findById(projectId: string, taskId: string) {
     const owned = await this.getOwned(projectId, taskId);
-    const [full, computedProgress, instant, rowGone] = await Promise.all([
+    const [full, computedProgress, instant] = await Promise.all([
       this.prisma.task.findUniqueOrThrow({
         where: { id: taskId },
         include: {
@@ -252,37 +245,13 @@ export class TasksService {
       }),
       this.progressRollup.computeTaskProgress(taskId),
       this.instantCloses.flagged(projectId, [owned.externalId]),
-      this.tasksWithVanishedRow(projectId, [taskId]),
     ]);
     return {
       ...full,
       assignee: presentAssignee(full.assignee),
       computedProgress,
       instantClose: full.externalId !== null && instant.has(full.externalId),
-      rowGone: rowGone.has(taskId),
     };
-  }
-
-  /**
-   * The tasks among `taskIds` whose row left the Roadmap with nothing in the ledger to say why, and
-   * whose conflict about it is still open (Roadmap GAP-47): the files no longer show them, and the
-   * board has to say so instead of leaving them in a column as if nothing had happened.
-   */
-  private async tasksWithVanishedRow(
-    projectId: string,
-    taskIds: string[],
-  ): Promise<Set<string>> {
-    const open = await this.prisma.conflict.findMany({
-      where: {
-        projectId,
-        resolvedAt: null,
-        entityType: 'Task',
-        kind: 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG',
-        entityId: { in: taskIds },
-      },
-      select: { entityId: true },
-    });
-    return new Set(open.map((conflict) => conflict.entityId));
   }
 
   /**
@@ -1120,7 +1089,7 @@ export class TasksService {
       });
       const result = await tx.task.update({
         where: { id: taskId },
-        data: { deletedAt },
+        data: { deletedAt, removalCause: 'APP' },
       });
       await this.audit.record(
         {
@@ -1146,6 +1115,47 @@ export class TasksService {
       return this.writeBack.recordTaskRemoval(
         projectId,
         taskId,
+        requesterActorId,
+        tx,
+        origin,
+      );
+    });
+  }
+
+  /**
+   * Writes the row of a task the document removed back into it, with the task's own data, and puts the
+   * task back into every view (Roadmap GAP-77, which moved here the restore of GAP-46). It keeps its
+   * status, assignee and history, and the ledger gets no entry. Writing the document takes
+   * `task.write`, as creating a task does; a task a person removed is not brought back this way (BR-010).
+   */
+  async restoreRow(
+    projectId: string,
+    taskId: string,
+    requesterActorId: string,
+    origin: AuditOrigin = 'UI',
+  ) {
+    await this.assertCanWrite(projectId, requesterActorId);
+    return this.writeBack.inTransaction(projectId, async (tx) => {
+      // Read under the project's lock: a sync may have brought it back meanwhile.
+      const task = await tx.task.findFirst({
+        where: { id: taskId, projectId, deletedAt: { not: null } },
+      });
+      if (!task) {
+        throw new NotFoundException('Task not found');
+      }
+      if (task.removalCause !== 'ROADMAP') {
+        throw new BadRequestException(
+          'Only a task removed because its row left the Roadmap can have it restored',
+        );
+      }
+      await this.removal.restore(tx, task, {
+        origin,
+        actorId: requesterActorId,
+      });
+      return this.writeBack.recordTaskEvent(
+        projectId,
+        taskId,
+        'RESTORED',
         requesterActorId,
         tx,
         origin,

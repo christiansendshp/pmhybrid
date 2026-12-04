@@ -178,15 +178,17 @@ describe('Task.blockedSince (e2e, Roadmap TASK-31)', () => {
     expect(task.blockedSince).toBeNull();
   });
 
-  it('keeps the time of a blocked task whose row is gone with nothing in the ledger to say why, until someone decides', async () => {
+  it('clears the time of a blocked task removed because its row left with nothing in the ledger to say why', async () => {
     const { projectId, file } = await project([], ['BS-1']);
     await sync(projectId);
-    const first = (await taskOf(projectId, 'BS-1')).blockedSince;
     writeFileSync(file, roadmap([], []), 'utf-8');
 
     await sync(projectId);
 
-    expect((await taskOf(projectId, 'BS-1')).blockedSince).toEqual(first);
+    expect(await taskOf(projectId, 'BS-1')).toMatchObject({
+      removalCause: 'ROADMAP',
+      blockedSince: null,
+    });
   });
 
   describe('the migration, for the tasks blocked before the column', () => {

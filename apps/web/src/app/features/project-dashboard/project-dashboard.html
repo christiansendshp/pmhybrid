@@ -25,7 +25,9 @@
         @if (run.status !== 'FAILED' && run.summary) {
           ({{ run.summary.tasksCreated ?? 0 }} creadas,
           {{ run.summary.tasksUpdated ?? 0 }} actualizadas,
-          {{ run.summary.conflictsRaised ?? 0 }} conflictos)
+          {{ run.summary.conflictsRaised ?? 0 }} conflictos{{
+            removalCounts(run.summary.tasksRemoved, run.summary.tasksRestored)
+          }})
         }
       } @else {
         Sin sincronizar todavía

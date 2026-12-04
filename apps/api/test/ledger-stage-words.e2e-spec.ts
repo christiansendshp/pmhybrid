@@ -245,7 +245,7 @@ describe('Stage words of the ledger (e2e, Roadmap TASK-06)', () => {
   });
 
   describe('BR-003: a row that disappears is completed only by the exact word DONE', () => {
-    it('does not complete a task whose row went with only a partial close in the ledger, and raises the question', async () => {
+    it('does not complete a task whose row went with only a partial close in the ledger: it is removed instead', async () => {
       const { projectId, docsPath } = await project({
         roadmap: roadmap('SW-5', 'SW-6'),
         entries: [
@@ -258,14 +258,21 @@ describe('Stage words of the ledger (e2e, Roadmap TASK-06)', () => {
 
       const run = await sync(projectId).expect(201);
 
-      expect(run.body.summary.completedViaRemoval).toBe(1);
-      expect(run.body.summary.conflictsRaised).toBe(1);
+      expect(run.body.summary).toMatchObject({
+        completedViaRemoval: 1,
+        tasksRemoved: 1,
+      });
       const tasks = await prisma.task.findMany({ where: { projectId } });
-      const status = Object.fromEntries(
-        tasks.map((task) => [task.externalId, task.status]),
+      const outcome = Object.fromEntries(
+        tasks.map((task) => [
+          task.externalId,
+          [task.status === 'TERMINADA', task.removalCause],
+        ]),
       );
-      expect(status['SW-6']).toBe('TERMINADA');
-      expect(status['SW-5']).not.toBe('TERMINADA');
+      expect(outcome).toEqual({
+        'SW-5': [false, 'ROADMAP'],
+        'SW-6': [true, null],
+      });
     });
   });
 

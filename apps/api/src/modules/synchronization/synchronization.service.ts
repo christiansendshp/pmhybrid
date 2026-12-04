@@ -60,6 +60,7 @@ import {
   type HierarchySummary,
 } from './hierarchy-sync.service.js';
 import { rowAgreement } from './row-agreement.util.js';
+import { RoadmapRemovalService } from './roadmap-removal.service.js';
 import { rowContentHash } from './row-content-hash.util.js';
 import { describeSyncFailure } from './sync-failure.util.js';
 
@@ -110,6 +111,10 @@ interface SyncSummary extends HierarchySummary {
   tasksUpdated: number;
   tableChanged: number;
   completedViaRemoval: number;
+  /** Tasks removed because their row left with no closing entry (Roadmap GAP-77, ADR-041). */
+  tasksRemoved: number;
+  /** Removed tasks brought back by their row or by a closing entry that arrived later. */
+  tasksRestored: number;
   conflictsRaised: number;
   /** Open conflicts closed by themselves because the row is back or the two sides agree again (Roadmap BUG-06a). */
   conflictsClosed: number;
@@ -121,6 +126,17 @@ interface SyncSummary extends HierarchySummary {
   dependenciesRemoved: number;
   /** New TaskDependency rows linked from a row's "Depends on" cell (Roadmap GAP-14) — resolved or still dangling on a raw external ref. */
   dependenciesLinked: number;
+}
+
+type DependencyTarget = { id: string; deletedAt: Date | null };
+
+/** The task a "Depends on" reference names, unless it is removed: then the reference stays what the document wrote. */
+function liveTarget(
+  tasks: ReadonlyMap<string, DependencyTarget>,
+  externalId: string,
+): DependencyTarget | undefined {
+  const task = tasks.get(externalId);
+  return task && !task.deletedAt ? task : undefined;
 }
 
 /** Fields reconciliation is allowed to touch outside the Blocked table's own columns — the per-field conflict check operates over this set. */
@@ -156,6 +172,7 @@ export class SynchronizationService {
     private readonly eventEmitter: EventEmitter2,
     private readonly hierarchy: HierarchySyncService,
     private readonly agentLinks: AgentLedgerLinkService,
+    private readonly removal: RoadmapRemovalService,
   ) {}
 
   /**
@@ -308,6 +325,8 @@ export class SynchronizationService {
       tasksUpdated: 0,
       tableChanged: 0,
       completedViaRemoval: 0,
+      tasksRemoved: 0,
+      tasksRestored: 0,
       conflictsRaised: 0,
       conflictsClosed: 0,
       assigneesUpdated: 0,
@@ -600,9 +619,30 @@ export class SynchronizationService {
       seenExternalIds.add(row.externalId);
       const existing = existingByExternalId.get(row.externalId);
       if (existing?.deletedAt) {
-        // Removed in PM Hub: a row that still names it neither recreates nor
-        // updates it (docs/synchronization.md "Removal").
-        continue;
+        // Removed by a person in PM Hub (BR-010): a row that still names it
+        // neither recreates nor updates it. One the document removed comes back
+        // with its row, and so does one retired as a phase or an epic whose
+        // entry is a task again (docs/synchronization.md "Removal").
+        if (existing.removalCause === null || existing.removalCause === 'APP') {
+          continue;
+        }
+        if (isStructuralEntry(row)) {
+          if (existing.removalCause === 'ROADMAP') {
+            // Its line is back as a phase or an epic: it is no longer a removed
+            // task to list, nor a row to restore.
+            await tx.task.update({
+              where: { id: existing.id },
+              data: { removalCause: 'STRUCTURAL' },
+            });
+            existing.removalCause = 'STRUCTURAL';
+          }
+          continue;
+        }
+        Object.assign(
+          existing,
+          await this.removal.restore(tx, existing, { origin: 'SYNC' }),
+        );
+        summary.tasksRestored += 1;
       }
       // A phase or an epic is not a task: it is kept as one (after the loop),
       // and a task an earlier run made from the entry is taken away (Roadmap
@@ -792,33 +832,62 @@ export class SynchronizationService {
       summary,
     );
 
+    // Which of the tasks the document removed the ledger has closed since, read once for all of them.
+    const closedAfterRemoval = await this.agentslogIngestion.terminalTaskIds(
+      tx,
+      projectId,
+      [...existingByExternalId]
+        .filter(
+          ([externalId, task]) =>
+            !seenExternalIds.has(externalId) && task.removalCause === 'ROADMAP',
+        )
+        .map(([externalId]) => externalId),
+    );
+
     for (const [externalId, task] of existingByExternalId) {
       if (seenExternalIds.has(externalId)) {
         continue;
       }
       if (task.deletedAt) {
-        continue; // its row was taken out on purpose when the task was removed
+        // The skill's `done` takes the row out before it writes the entry, so a
+        // run between the two removes the task: the entry brings it back, done
+        // (BR-003). Any other removed task stays as it is.
+        if (closedAfterRemoval.has(externalId)) {
+          const restored = await this.removal.restore(tx, task, {
+            origin: 'SYNC',
+          });
+          summary.tasksRestored += 1;
+          await this.completeByLedger(
+            tx,
+            restored,
+            [],
+            requireQaApproval,
+            summary,
+          );
+        }
+        continue;
       }
       if (task.roadmapTable === null) {
         // No row, and that was already settled: completed by a previous run, or
-        // a person kept the task without it (resolving the conflict clears the
-        // table). Asking again on every run is what made conflicts pile up.
-        // The row coming back sets the table again and re-arms this.
+        // a person kept the task without it. The row coming back sets the table
+        // again and re-arms this.
         continue;
       }
-      const asked = (openByTask.get(task.id) ?? []).filter(
+      const openForTask = openByTask.get(task.id) ?? [];
+      // Left open by an earlier version, which asked a person instead.
+      const asked = openForTask.filter(
         (conflict) =>
           conflict.kind === 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG',
       );
 
       if (task.status === TaskStatus.TERMINADA) {
         // Finished already, by the document's own DONE or by an approval: taking its row out afterwards
-        // is housekeeping, and nothing is lost that a person would have to confirm (Roadmap BUG-18).
+        // is housekeeping, and the task stays where it is, done (Roadmap BUG-18).
         for (const conflict of asked) {
           await this.closeConflictAutomatically(
             tx,
             conflict,
-            openByTask.get(task.id) ?? [],
+            openForTask,
             'the task is already done',
             summary,
           );
@@ -846,83 +915,112 @@ export class SynchronizationService {
         continue;
       }
 
-      const hasTerminal = await this.agentslogIngestion.hasTerminalEntry(
-        tx,
-        projectId,
-        externalId,
-      );
-      if (asked.length > 0 && !hasTerminal) {
-        continue; // already asked, and still open
-      }
-      if (hasTerminal && requireQaApproval && task.status === TaskStatus.QA) {
-        // The entry says it is done, and the QA role has not approved it: nobody is asked twice, and the
-        // task is not closed behind the approval (Roadmap GAP-41).
-        await this.raiseQaApproval(
+      if (
+        await this.agentslogIngestion.hasTerminalEntry(
           tx,
-          task,
-          openByTask.get(task.id) ?? [],
-          summary,
-          true,
-        );
-        continue;
-      }
-      if (hasTerminal) {
-        // A conflict raised while the entry that closes the task was not written yet (the row goes
-        // first, the entry follows) is no longer true: it closes itself, as it does when the row
-        // comes back (Roadmap BUG-06a, BUG-18).
+          projectId,
+          externalId,
+        )
+      ) {
         for (const conflict of asked) {
           await this.closeConflictAutomatically(
             tx,
             conflict,
-            openByTask.get(task.id) ?? [],
+            openForTask,
             'the ledger now confirms the task is done',
             summary,
           );
         }
-        await tx.task.update({
-          where: { id: task.id },
-          data: {
-            status: TaskStatus.TERMINADA,
-            roadmapTable: null,
-            ...blockedStamp(task.roadmapTable, null),
-            completedAt: completedAtFor(task.status, TaskStatus.TERMINADA),
-            ...statusStamp(task.status, TaskStatus.TERMINADA),
-          },
-        });
-        await this.audit.record(
-          {
-            projectId,
-            entityType: 'Task',
-            entityId: task.id,
-            operation: 'COMPLETE_VIA_ROADMAP_REMOVAL',
-            origin: 'SYNC',
-            previousValue: {
-              status: task.status,
-              roadmapTable: task.roadmapTable,
-            },
-            newValue: { status: TaskStatus.TERMINADA, roadmapTable: null },
-          },
+        await this.completeByLedger(
           tx,
+          task,
+          openForTask,
+          requireQaApproval,
+          summary,
         );
-        summary.completedViaRemoval += 1;
-      } else {
-        const conflict = await tx.conflict.create({
-          data: {
-            projectId,
-            kind: 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG',
-            entityType: 'Task',
-            entityId: task.id,
-            localVersion: {
-              externalId,
-              status: task.status,
-              roadmapTable: task.roadmapTable,
-            } as Prisma.InputJsonValue,
-          },
-        });
-        await this.audit.recordConflictDetected(conflict, 'SYNC', tx);
-        summary.conflictsRaised += 1;
+        continue;
       }
+
+      // The row is gone and nothing says the work was done: the task is removed
+      // from every view and listed as removed (BR-003, ADR-041).
+      await this.removeVanished(tx, task, summary);
     }
+  }
+
+  /** A task whose row is gone and that the ledger says is done (BR-003). */
+  private async completeByLedger(
+    tx: Prisma.TransactionClient,
+    task: Prisma.TaskGetPayload<object>,
+    open: OpenConflict[],
+    requireQaApproval: boolean,
+    summary: SyncSummary,
+  ): Promise<void> {
+    if (requireQaApproval && task.status === TaskStatus.QA) {
+      // The entry says it is done, and the QA role has not approved it: nobody is asked twice, and the
+      // task is not closed behind the approval (Roadmap GAP-41).
+      await this.raiseQaApproval(
+        tx,
+        task,
+        open,
+        summary,
+        task.roadmapTable !== null,
+      );
+      return;
+    }
+    await tx.task.update({
+      where: { id: task.id },
+      data: {
+        status: TaskStatus.TERMINADA,
+        roadmapTable: null,
+        ...blockedStamp(task.roadmapTable, null),
+        completedAt: completedAtFor(task.status, TaskStatus.TERMINADA),
+        ...statusStamp(task.status, TaskStatus.TERMINADA),
+      },
+    });
+    await this.audit.record(
+      {
+        projectId: task.projectId,
+        entityType: 'Task',
+        entityId: task.id,
+        operation: 'COMPLETE_VIA_ROADMAP_REMOVAL',
+        origin: 'SYNC',
+        previousValue: {
+          status: task.status,
+          roadmapTable: task.roadmapTable,
+        },
+        newValue: { status: TaskStatus.TERMINADA, roadmapTable: null },
+      },
+      tx,
+    );
+    summary.completedViaRemoval += 1;
+  }
+
+  /** Removes a task whose row is gone, closing whatever was open about it: there is nothing left to decide. */
+  private async removeVanished(
+    tx: Prisma.TransactionClient,
+    task: Prisma.TaskGetPayload<object>,
+    summary: SyncSummary,
+  ): Promise<void> {
+    const open = await tx.conflict.findMany({
+      where: {
+        projectId: task.projectId,
+        entityType: 'Task',
+        entityId: task.id,
+        resolvedAt: null,
+      },
+    });
+    // Closing one takes it off the list it is given, so the loop reads the list as it was.
+    for (const conflict of open.slice()) {
+      await this.closeConflictAutomatically(
+        tx,
+        conflict,
+        open,
+        'the task is removed: its row left the Roadmap',
+        summary,
+      );
+    }
+    await this.removal.remove(tx, task);
+    summary.tasksRemoved += 1;
   }
 
   private async createFromRoadmapRow(
@@ -1782,7 +1880,7 @@ export class SynchronizationService {
     externalId: string,
     dependsOnRaw: string | undefined,
     carriesDependsOn: boolean,
-    existingByExternalId: Map<string, { id: string }>,
+    existingByExternalId: Map<string, DependencyTarget>,
     graph: DependencyGraph,
     summary: SyncSummary,
   ): Promise<void> {
@@ -1845,7 +1943,7 @@ export class SynchronizationService {
     }
 
     for (const referencedId of referencedIds) {
-      const target = existingByExternalId.get(referencedId);
+      const target = liveTarget(existingByExternalId, referencedId);
       const recorded = existingDeps.find(
         (d) =>
           d.rawExternalRef === referencedId ||
@@ -1913,7 +2011,7 @@ export class SynchronizationService {
   private async resolveDanglingDependencies(
     tx: Prisma.TransactionClient,
     projectId: string,
-    existingByExternalId: Map<string, { id: string }>,
+    existingByExternalId: Map<string, DependencyTarget>,
     graph: DependencyGraph,
     summary: SyncSummary,
   ): Promise<void> {
@@ -1928,7 +2026,7 @@ export class SynchronizationService {
       [...existingByExternalId].map(([external, task]) => [task.id, external]),
     );
     for (const dep of dangling) {
-      const target = existingByExternalId.get(dep.rawExternalRef!);
+      const target = liveTarget(existingByExternalId, dep.rawExternalRef!);
       if (!target || target.id === dep.taskId) {
         continue; // still unresolved, or would now be a self-reference
       }

@@ -44,7 +44,8 @@ function card(overrides: Partial<TaskCard> = {}): TaskCard {
     completedAt: null,
     statusChangedAt: '2026-10-01T10:00:00.000Z',
     instantClose: false,
-    rowGone: false,
+    deletedAt: null,
+    removalCause: null,
     ledgerStage: null,
     ledgerNote: null,
     reviewerActorId: null,
@@ -275,20 +276,6 @@ describe('Kanban (brief §15)', () => {
 
     // Words, not only a colour, and not in the alert colour: it says how the work was recorded.
     expect(notes).toEqual([['Cierre inmediato'], []]);
-  });
-
-  it('says on the card of a task whose row left the Roadmap that it has no row, with a way to the conflict, and on no other (Roadmap GAP-47)', async () => {
-    const { harness } = await render([
-      card({ id: 't1', externalId: 'PMH-1', rowGone: true }),
-      card({ id: 't2', externalId: 'PMH-2', rowGone: false }),
-    ]);
-    const notes = Array.from(harness.routeNativeElement!.querySelectorAll('.card')).map((element) =>
-      Array.from(element.querySelectorAll('.card__note')).map((note) =>
-        (note.textContent ?? '').replace(/\s+/g, ' ').trim(),
-      ),
-    );
-
-    expect(notes).toEqual([['Sin fila en el Roadmap: hay un conflicto abierto'], []]);
   });
 
   it('names the agent with its model, how long the task has been in its stage, the reviewer and the last ledger line (Roadmap TASK-13)', async () => {
@@ -1535,6 +1522,46 @@ describe('Kanban (brief §15)', () => {
       await render([], ['task.write'], '/projects/p1/list?status=TERMINADA');
 
       expect(table).toHaveBeenCalledWith('p1', expect.objectContaining({ status: 'TERMINADA' }));
+    });
+
+    it.each([
+      ['list', true],
+      ['kanban', false],
+    ])(
+      'on the view "%s" offers "ELIMINADA" among the states: %s (Roadmap GAP-77)',
+      async (view, offered) => {
+        const { harness } = await render([card()], ['task.write'], `/projects/p1/${view}`);
+        const field = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(
+          MatFormFieldHarness.with({ floatingLabelText: 'Estado' }),
+        );
+        const select = (await field.getControl(MatSelectHarness))!;
+        await select.open();
+        const labels = await Promise.all(
+          (await select.getOptions()).map((option) => option.getText()),
+        );
+
+        expect(labels.includes('ELIMINADA')).toBe(offered);
+      },
+    );
+
+    it('asks the list for the removed tasks when its address names them (Roadmap GAP-77)', async () => {
+      await render([], ['task.write'], '/projects/p1/list?status=ELIMINADA');
+
+      expect(table).toHaveBeenCalledWith('p1', expect.objectContaining({ status: 'ELIMINADA' }));
+    });
+
+    it('does not let the removed filter carried from the list empty the board, and says it is not used (Roadmap GAP-77)', async () => {
+      const { harness } = await render(
+        [inColumn('P-1', 'PENDIENTE')],
+        ['task.write'],
+        '/projects/p1/kanban?status=ELIMINADA',
+      );
+      const root = harness.routeNativeElement!;
+
+      expect([textsOf(root, '.card__id'), textsOf(root, '.board-views__note')]).toEqual([
+        ['P-1'],
+        ['Esta vista no usa: estado.'],
+      ]);
     });
 
     it('does not let a status carried from another view empty the queue of reviews, and says it is not used', async () => {

@@ -1,6 +1,9 @@
 @if (error()) {
   <p role="alert">{{ error() }}</p>
 }
+@if (restoreError()) {
+  <p role="alert">{{ restoreError() }}</p>
+}
 
 <div class="task-table" role="region" aria-label="Lista de tareas" tabindex="0">
   <table class="task-table__table" [attr.aria-busy]="loading()">
@@ -27,28 +30,48 @@
         <tr>
           <td class="task-table__id">{{ card.externalId ?? '—' }}</td>
           <td>
-            <a
-              class="task-table__title"
-              [routerLink]="['../tasks', card.id]"
-              [attr.title]="card.title | shortTitle: 'hint'"
-              >{{ card.title | shortTitle }}</a
-            >
+            @if (card.deletedAt) {
+              <!-- A removed task has no page of its own to open. -->
+              <span class="task-table__gone" [attr.title]="card.title | shortTitle: 'hint'">{{
+                card.title | shortTitle
+              }}</span>
+            } @else {
+              <a
+                class="task-table__title"
+                [routerLink]="['../tasks', card.id]"
+                [attr.title]="card.title | shortTitle: 'hint'"
+                >{{ card.title | shortTitle }}</a
+              >
+            }
           </td>
           <td>
-            {{ statusLabel(card.status) }}
-            @if (card.ledgerStage && ledgerDiverges(card.ledgerStage, card.status)) {
-              <span class="task-table__note">{{
-                divergenceText(card.ledgerStage, card.status)
-              }}</span>
-            }
-            @if (card.instantClose) {
-              <span class="task-table__note">Cierre inmediato</span>
-            }
-            @if (card.rowGone) {
-              <span class="task-table__note"
-                >Sin fila en el Roadmap:
-                <a [routerLink]="['../conflicts']">conflicto abierto</a></span
-              >
+            {{ statusLabel(statusOf(card)) }}
+            @if (card.deletedAt) {
+              <span class="task-table__note">
+                {{ card.removalCause === 'ROADMAP' ? 'Salió del Roadmap' : 'Quitada en la app' }} el
+                {{ card.deletedAt | date: 'd MMM y' }}; estaba en {{ statusLabel(card.status) }}
+              </span>
+              @if (card.removalCause === 'ROADMAP' && canRestore()) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="task-table__restore"
+                  [attr.aria-label]="'Restaurar la fila de ' + (card.externalId ?? card.title)"
+                  [disabled]="restoringId() !== null"
+                  (click)="restore(card)"
+                >
+                  Restaurar la fila
+                </button>
+              }
+            } @else {
+              @if (card.ledgerStage && ledgerDiverges(card.ledgerStage, card.status)) {
+                <span class="task-table__note">{{
+                  divergenceText(card.ledgerStage, card.status)
+                }}</span>
+              }
+              @if (card.instantClose) {
+                <span class="task-table__note">Cierre inmediato</span>
+              }
             }
           </td>
           <td>

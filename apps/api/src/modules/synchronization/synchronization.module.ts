@@ -6,6 +6,7 @@ import { GitProvidersModule } from '../git-providers/git-providers.module.js';
 import { AgentslogIngestionService } from './agentslog-ingestion.service.js';
 import { HierarchySyncService } from './hierarchy-sync.service.js';
 import { RevisionRetentionService } from './revision-retention.service.js';
+import { RoadmapRemovalService } from './roadmap-removal.service.js';
 import { SyncRunRetentionService } from './sync-run-retention.service.js';
 import { SyncSchedulerService } from './sync-scheduler.service.js';
 import { SynchronizationController } from './synchronization.controller.js';
@@ -23,7 +24,8 @@ import { WriteBackService } from './write-back.service.js';
     RevisionRetentionService,
     SyncRunRetentionService,
     HierarchySyncService,
+    RoadmapRemovalService,
   ],
-  exports: [SynchronizationService, WriteBackService],
+  exports: [SynchronizationService, WriteBackService, RoadmapRemovalService],
 })
 export class SynchronizationModule {}

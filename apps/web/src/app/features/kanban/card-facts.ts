@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { actorKindLabel } from '../../core/actor-kind.js';
 import { ledgerDivergenceText, ledgerDiverges } from '../../core/ledger-stage.js';
 import { elapsedText, stageAgeText } from '../../core/stage-age.js';
@@ -13,7 +12,7 @@ import type { TaskCard } from '../../core/tasks.service.js';
  */
 @Component({
   selector: 'app-card-facts',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe],
   templateUrl: './card-facts.html',
   styleUrl: './card-facts.scss',
 })

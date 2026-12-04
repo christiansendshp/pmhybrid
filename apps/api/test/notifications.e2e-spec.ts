@@ -129,10 +129,12 @@ describe('Internal notifications (e2e)', () => {
       .post(`/projects/${projectId}/sync`)
       .set('Authorization', auth())
       .expect(201);
-    // The row disappears with no terminal Agentslog entry — a conflict.
+    // The row now carries a status nobody knows — a conflict.
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
-      roadmapWithActiveRow('| — | — | — | — | — | — |'),
+      roadmapWithActiveRow(
+        '| PMH-N1 | Vanishes silently | check | WEIRD | — | — |',
+      ),
       'utf-8',
     );
     const syncRun = await request(server())
@@ -260,7 +262,9 @@ describe('Internal notifications (e2e)', () => {
       .expect(201);
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
-      roadmapWithActiveRow('| — | — | — | — | — | — |'),
+      roadmapWithActiveRow(
+        '| PMH-N3 | Vanishes thrice | check | WEIRD | — | — |',
+      ),
       'utf-8',
     );
     const syncRun = await request(server())
@@ -321,7 +325,9 @@ describe('Internal notifications (e2e)', () => {
       .expect(201);
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
-      roadmapWithActiveRow('| — | — | — | — | — | — |'),
+      roadmapWithActiveRow(
+        '| PMH-N4 | Vanishes once | check | WEIRD | — | — |',
+      ),
       'utf-8',
     );
     await request(server())

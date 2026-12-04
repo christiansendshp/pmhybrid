@@ -290,6 +290,16 @@ enum TaskSourceOrigin {
   AGENTSLOG
 }
 
+// What removed a task (Roadmap GAP-77, ADR-041).
+enum TaskRemovalCause {
+  // A person removed it in PM Hub: it never comes back by itself (BR-010).
+  APP
+  // Its Roadmap row left with no closing entry: it comes back with the row, or done with the entry (BR-003).
+  ROADMAP
+  // It was made from a PHASE or EPIC entry (Roadmap GAP-35d): it comes back if the entry is a task again.
+  STRUCTURAL
+}
+
 model Task {
   id         String  @id @default(uuid())
   externalId String? // Roadmap row ID, opaque string, never parsed for grammar
@@ -382,7 +392,10 @@ model Task {
 
   // Soft delete (docs/domain-model.md): a removed task keeps its row, audit
   // trail and externalId, so sync never recreates it from a stale Roadmap row.
-  deletedAt DateTime?
+  deletedAt    DateTime?
+  // Why it was removed (Roadmap GAP-77, ADR-041): set with `deletedAt` and
+  // cleared with it. Only a person's removal is final for sync.
+  removalCause TaskRemovalCause?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

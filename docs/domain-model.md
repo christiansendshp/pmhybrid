@@ -206,7 +206,8 @@ Task(
   blockedSince?,                         // when it entered the BLOCKED table; null while not in it (Roadmap TASK-31)
   sourceOrigin: UI|ROADMAP|AGENTSLOG,     // immutable at creation; AGENTSLOG = imported from closed ledger work (TASK-34)
   lastSyncedContentHash?, lastSyncedAt?,
-  deletedAt?,                            // soft delete: out of every view, never recreated by sync
+  deletedAt?,                            // soft delete: out of every panel; listed only as ELIMINADA (GAP-77)
+  removalCause?: APP|ROADMAP|STRUCTURAL, // what removed it; only a person's removal (APP) is final for sync
   createdAt, updatedAt
 )
 @@unique([projectId, externalId])
@@ -323,6 +324,7 @@ Conflict(id, projectId, kind: ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG|
   CONCURRENT_FIELD_EDIT|WRITE_BACK_COLLISION|UNRECOGNIZED_STATUS|QA_APPROVAL_REQUIRED, entityType, entityId,
   localVersion jsonb, externalVersion? jsonb, detectedAt, resolvedAt?,
   resolvedByActorId?, resolutionStrategy?: KEEP_LOCAL|KEEP_EXTERNAL|MANUAL_EDIT|DISMISSED|RESTORE_ROW)
+  // ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG and RESTORE_ROW are history: nothing raises or chooses them (GAP-77)
 
 AuditEvent(id, projectId?, actorId?, entityType, entityId, operation,
   previousValue? jsonb, newValue? jsonb,
@@ -421,7 +423,11 @@ permission `task.delete`, refused while the task has live subtasks; its
 dependency links are dropped and its open assignment closed, and removed
 tasks are excluded from lists, progress, workload and dashboard). A removed
 task keeps its `externalId`, so sync never recreates it (`docs/synchronization.md`
-"Removal"). `AuditEvent` never cascades on delete, since it's the
+"Removal"). A task whose Roadmap row leaves with no `DONE` entry is removed by the
+sync instead (`removalCause = ROADMAP`): it keeps its dependencies, comments and
+assignee, and comes back with its row or with a closing entry ("Removed rows, and
+rows that come back"). `ELIMINADA` is how a removed task is listed, not a value of
+`status`. `AuditEvent` never cascades on delete, since it's the
 compliance record and must be able to outlive the row it describes.
 
 ## Kanban transition policy (brief §7)

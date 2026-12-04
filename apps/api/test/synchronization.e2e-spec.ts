@@ -163,7 +163,7 @@ describe('Synchronization (read path, disappeared rows, archive-following, confl
     expect(task.status).toBe('TERMINADA');
   });
 
-  it('raises a conflict (never deletes) when a row disappears with no terminal log entry', async () => {
+  it('removes the task, never completing it, when its row disappears with no terminal log entry', async () => {
     const docsPath = createScratchDocsPath();
     writeFileSync(
       path.join(docsPath, 'Roadmap.md'),
@@ -178,26 +178,18 @@ describe('Synchronization (read path, disappeared rows, archive-following, confl
       .post(`/projects/${projectId}/sync`)
       .set('Authorization', auth())
       .expect(201);
-    expect(syncRun.body.summary.conflictsRaised).toBe(1);
+    expect(syncRun.body.summary).toMatchObject({ tasksRemoved: 1, completedViaRemoval: 0, conflictsRaised: 0 });
 
     const tasks = await request(server())
       .get(`/projects/${projectId}/tasks`)
       .set('Authorization', auth())
       .expect(200);
-    const task = tasks.body.find((t: { externalId: string }) => t.externalId === 'PMH-3');
-    expect(task).toBeDefined();
-    expect(task.status).toBe('PENDIENTE'); // untouched
-
-    const conflicts = await request(server())
-      .get(`/projects/${projectId}/conflicts`)
+    expect(tasks.body).toEqual([]);
+    const removed = await request(server())
+      .get(`/projects/${projectId}/task-table?status=ELIMINADA`)
       .set('Authorization', auth())
       .expect(200);
-    expect(
-      conflicts.body.some(
-        (c: { kind: string; entityId: string }) =>
-          c.kind === 'ROADMAP_ROW_DISAPPEARED_NO_TERMINAL_LOG' && c.entityId === task.id,
-      ),
-    ).toBe(true);
+    expect(removed.body.items).toMatchObject([{ externalId: 'PMH-3', status: 'PENDIENTE', removalCause: 'ROADMAP' }]);
   });
 
   it('still finds a DONE entry after it has rotated into the archived segment (the disappeared-row hazard, docs/synchronization.md step 6)', async () => {
