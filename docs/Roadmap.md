@@ -67,6 +67,7 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
+| BUG-37 | Ledger entries written or absorbed by PM Hub go unread | P2 | — | A write-back records the Agentslog's new hash as seen, so the next sync does not ingest it: the entry PM Hub wrote, and any an agent wrote since the last sync, stay out of the task page's agent activity and every other reader until the ledger changes again (was a line of `known-limitations.md`). Acceptance check: after a move made in PM Hub and a sync with no further file change, the ledger's entries are ingested, including one written outside before the move and ones already missed. | TODO | — | — | — |
 
 ## Out of scope
 

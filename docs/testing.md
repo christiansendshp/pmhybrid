@@ -167,7 +167,7 @@ which keeps the personas and their grants, so the files do not depend on their o
 - One worker: the specs move the same seeded tasks. The API throttles 100 requests a minute per route, counted for
   every project and person (`GET /projects/:id` is asked on every page load of a project): inside a project, move
   through its tabs and links instead of reloading. A fixture fails any test that gets a 429, saying so.
-- A full run takes about 10 minutes (8.3 measured on 2026-11-24, 97 tests). It is not wired into CI. Its HTML report is `apps/web/playwright-report-e2e/`.
+- A full run takes about 8 minutes (7.7 measured on 2026-12-03, 99 tests). It is not wired into CI. Its HTML report is `apps/web/playwright-report-e2e/`.
 
 **Trouble.** Pages blank with "does not provide an export named …" in the console: the dev server's cache holds
 an old `@pmhybrid/shared-types`; stop the servers and delete `apps/web/.angular/cache`.
