@@ -285,3 +285,4 @@ A pull request's run tests the branch merged into `develop` as `develop` was whe
 bump, check that `develop` itself was green at that commit (`git log` on the merge line of the run's checkout step).
 The two path-confinement failures of Dependabot's NestJS group on 2026-12-03 (pull request 16) were `develop`'s own at
 `071af10`, fixed by Roadmap GAP-55 (`e999e38`) a few minutes later; whether the bump passes needs a run on a newer base.
+What each open pull request fails on, and that their upgrades wait, is ADR-039.

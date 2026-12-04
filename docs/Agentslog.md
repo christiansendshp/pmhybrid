@@ -34,3 +34,12 @@ segments live in `docs/history/`.
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
 - Summary: carried forward from docs/history/Agentslog-20261204-006.md at rotation
 - Pause: BLOQUEO - see docs/history/Agentslog-20261204-006.md for detail
+
+## [2026-12-04T01:33:32Z] | claude-sonnet-5-5 | GAP-72 | IN_PROGRESS | The open dependency pull requests have no recorded disposition
+- Summary: Record why the open dependency pull requests fail and that they wait
+- Verify: pending
+
+## [2026-12-04T01:36:50Z] | claude-sonnet-5-5 | GAP-72 | DONE | The open dependency pull requests have no recorded disposition
+- Summary: ADR-039 records why each open dependency pull request fails and that their upgrades wait
+- Files: docs/decisions, Stack_Tecnologies.md, docs/testing.md
+- Verify: VALIDAR green (unit 1106+926, e2e 797); causes read from each pull request's CI run

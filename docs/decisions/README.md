@@ -44,3 +44,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-036](ADR-036-nobody-removes-themselves-from-the-project-header.md)          | 2026-12-03 | CONFIRMED | The project header removes any member but the person signed in                          |
 | [ADR-037](ADR-037-limitations-accepted-for-the-current-scope.md)                 | 2026-12-03 | CONFIRMED | Four documented limitations are accepted as they are                                    |
 | [ADR-038](ADR-038-the-sync-stores-every-unstored-ledger-entry.md)                | 2026-12-03 | CONFIRMED | The sync stores every unstored ledger entry, whether or not the file changed            |
+| [ADR-039](ADR-039-the-open-dependency-pull-requests-wait.md)                     | 2026-12-03 | CONFIRMED | The open dependency pull requests are not taken in the current scope                    |
