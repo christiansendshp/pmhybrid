@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 267
-- Latest verification: `VALIDAR green (unit 1106+926, e2e 797); causes read from each pull request's CI run` (2026-12-04)
+- Verified capabilities: 268
+- Latest verification: `VALIDAR green with API e2e 188s (unit 1106+926, e2e 797); 113 DONE ids joined to commits` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -282,3 +282,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | BUG-37 | Every sync stores the ledger entries not stored yet, whether or not the file changed (ADR-038) | 3 of 4 new e2e scenarios failed before the fix; VALIDAR green (unit 1106+926, e2e 797); UI suite 99 passed; a11y 108 passed with GAP-71's test fix | log:BUG-37 | 2026-12-04 |
 | GAP-71 | The long-titles clean-up drops the errors of unwatched answers instead of waiting for them | long-titles repeated: 8 failed of 181 before, 361 of 361 after (repeat 60); full a11y 108 passed (runtime-config spec left to CI) | log:GAP-71 | 2026-12-04 |
 | GAP-72 | ADR-039 records why each open dependency pull request fails and that their upgrades wait | VALIDAR green (unit 1106+926, e2e 797); causes read from each pull request's CI run | log:GAP-72 | 2026-12-04 |
+| GAP-73 | docs/history/Closure-20261203.md records each closed row of the objective, its baseline and the blocked rows | VALIDAR green with API e2e 188s (unit 1106+926, e2e 797); 113 DONE ids joined to commits | log:GAP-73 | 2026-12-04 |
