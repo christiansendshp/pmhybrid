@@ -45,3 +45,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-037](ADR-037-limitations-accepted-for-the-current-scope.md)                 | 2026-12-03 | CONFIRMED | Four documented limitations are accepted as they are                                    |
 | [ADR-038](ADR-038-the-sync-stores-every-unstored-ledger-entry.md)                | 2026-12-03 | CONFIRMED | The sync stores every unstored ledger entry, whether or not the file changed            |
 | [ADR-039](ADR-039-the-open-dependency-pull-requests-wait.md)                     | 2026-12-03 | CONFIRMED | The open dependency pull requests are not taken in the current scope                    |
+| [ADR-040](ADR-040-smarthr-agents-are-registered-on-the-live-instance.md)         | 2026-12-04 | CONFIRMED | SMARTHR's agents are registered on the live instance with the owner's yes               |

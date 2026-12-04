@@ -170,6 +170,12 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 The API applies any new migration when it starts. The database volume (`pmhybrid_data`)
 is kept; take a backup (above) before an upgrade that carries a migration you have not read.
 
+An upgrade can also start deleting old rows: nightly clean-ups keep the newest 200 revisions of
+each document (`DOCUMENT_REVISION_RETENTION`), the newest 500 sync runs of each project and every
+failed one (`SYNC_RUN_RETENTION`), and read notifications for 90 days
+(`NOTIFICATION_RETENTION_DAYS`). What they delete is gone for good. To keep everything, set the
+variable to `0` in the environment file before upgrading.
+
 ## The web app's API address
 
 The app reads `window.__PMHYBRID__.apiBaseUrl` from `/config.js`, which `index.html` loads

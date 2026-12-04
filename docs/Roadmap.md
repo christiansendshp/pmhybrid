@@ -67,6 +67,7 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
+| GAP-76 | Running instance predates the agent registration TASK-24 needs | P2 | — | Back up, deploy develop to pmhybrid-prod (owner's yes, ADR-040). | TODO | — | GAP-75 | — |
 
 ## Out of scope
 

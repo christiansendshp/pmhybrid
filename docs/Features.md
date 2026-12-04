@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 269
-- Latest verification: `VALIDAR green with API e2e 180s (unit 1106+926, e2e 797); package scripts at 20d09ee read` (2026-12-04)
+- Verified capabilities: 270
+- Latest verification: `new spec failed 3 of 3 before; VALIDAR green with API e2e (unit 1109+926, e2e 797)` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -284,3 +284,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-72 | ADR-039 records why each open dependency pull request fails and that their upgrades wait | VALIDAR green (unit 1106+926, e2e 797); causes read from each pull request's CI run | log:GAP-72 | 2026-12-04 |
 | GAP-73 | docs/history/Closure-20261203.md records each closed row of the objective, its baseline and the blocked rows | VALIDAR green with API e2e 188s (unit 1106+926, e2e 797); 113 DONE ids joined to commits | log:GAP-73 | 2026-12-04 |
 | GAP-74 | The closure record says what the baseline run did not type-check | VALIDAR green with API e2e 180s (unit 1106+926, e2e 797); package scripts at 20d09ee read | log:GAP-74 | 2026-12-04 |
+| GAP-75 | The production compose file passes the three retention settings to the API | new spec failed 3 of 3 before; VALIDAR green with API e2e (unit 1109+926, e2e 797) | log:GAP-75 | 2026-12-04 |

@@ -55,6 +55,11 @@ services:
       GIT_PROVIDER_TYPE: ${GIT_PROVIDER_TYPE:-local}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      # How much of each kind of old row the nightly clean-ups keep; 0 keeps everything
+      # (see docs/deployment.md, Upgrading).
+      DOCUMENT_REVISION_RETENTION: ${DOCUMENT_REVISION_RETENTION:-200}
+      SYNC_RUN_RETENTION: ${SYNC_RUN_RETENTION:-500}
+      NOTIFICATION_RETENTION_DAYS: ${NOTIFICATION_RETENTION_DAYS:-90}
       # Where the projects' docs folders are, inside the container (see volumes). `:`
       # (the container's own, Linux, path.delimiter) separates multiple roots -- the
       # folder picker starts at the first (the user's Documents) and can browse any of them.
