@@ -42,3 +42,12 @@ segments live in `docs/history/`.
 - Summary: docs/history/Closure-20261203.md records each closed row of the objective, its baseline and the blocked rows
 - Files: docs/history/Closure-20261203.md
 - Verify: VALIDAR green with API e2e 188s (unit 1106+926, e2e 797); 113 DONE ids joined to commits
+
+## [2026-12-04T02:32:01Z] | claude-sonnet-5-5 | GAP-74 | IN_PROGRESS | Closure record leaves out what the baseline did not type-check
+- Summary: Correct the closure record's baseline note
+- Verify: pending
+
+## [2026-12-04T02:35:22Z] | claude-sonnet-5-5 | GAP-74 | DONE | Closure record leaves out what the baseline did not type-check
+- Summary: The closure record says what the baseline run did not type-check
+- Files: docs/history/Closure-20261203.md
+- Verify: VALIDAR green with API e2e 180s (unit 1106+926, e2e 797); package scripts at 20d09ee read
