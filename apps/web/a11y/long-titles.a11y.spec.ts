@@ -64,9 +64,11 @@ test.describe('a title with no spaces, on a phone (Roadmap GAP-56)', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
   // A page goes on asking after what a test looked for is on screen, and a request still being answered
-  // here when its test ends fails the test that follows (Roadmap GAP-69).
+  // here when its test ends fails the test that follows (Roadmap GAP-69). Nobody waits for that answer,
+  // so its error is dropped: waiting for it let the first one answered release the others, which then
+  // failed this test (Roadmap GAP-71).
   test.afterEach(async ({ page }) => {
-    await page.unrouteAll({ behavior: 'wait' });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('does not widen the dashboard', async ({ page }) => {

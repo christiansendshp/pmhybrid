@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 265
-- Latest verification: `3 of 4 new e2e scenarios failed before the fix; VALIDAR green (unit 1106+926, e2e 797); UI suite 99 passed; a11y 108 passed with GAP-71's test fix` (2026-12-04)
+- Verified capabilities: 266
+- Latest verification: `long-titles repeated: 8 failed of 181 before, 361 of 361 after (repeat 60); full a11y 108 passed (runtime-config spec left to CI)` (2026-12-04)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -280,3 +280,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-70 | The QA documents give the suite's current counts and four accepted limitations are ADR-037 | VALIDAR green (check, lint, typecheck, build, unit 1106+926, e2e 791); counts taken from playwright --list (99 tests) | log:GAP-70 | 2026-12-04 |
 | BUG-38 | A person's name is no longer listed or accepted as an unregistered agent | 2 new e2e scenarios failed before the fix (listed; 201 on register) and pass; VALIDAR green: unit 1106+926, e2e 793 | log:BUG-38 | 2026-12-04 |
 | BUG-37 | Every sync stores the ledger entries not stored yet, whether or not the file changed (ADR-038) | 3 of 4 new e2e scenarios failed before the fix; VALIDAR green (unit 1106+926, e2e 797); UI suite 99 passed; a11y 108 passed with GAP-71's test fix | log:BUG-37 | 2026-12-04 |
+| GAP-71 | The long-titles clean-up drops the errors of unwatched answers instead of waiting for them | long-titles repeated: 8 failed of 181 before, 361 of 361 after (repeat 60); full a11y 108 passed (runtime-config spec left to CI) | log:GAP-71 | 2026-12-04 |

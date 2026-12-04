@@ -67,7 +67,6 @@ other rows finished before 2026-12-03 are in `docs/history/Roadmap-closed-202612
 
 | ID | Name | Severity | Phase | Description | Status | Owner | Depends on | Pause reason |
 |---|---|---|---|---|---|---|---|---|
-| GAP-71 | A long-titles accessibility test still fails now and then | P2 | — | The clean-up GAP-69 added, `unrouteAll({ behavior: 'wait' })`, can release a request still being rewritten: the first handler to finish disables interception, and the other then fails with `Route is already handled!` (seen once in 108 on the task page). Acceptance check: the spec passes repeated many times over, and the full accessibility suite is green. | IN_PROGRESS | claude-sonnet-5-5@2026-12-04T01:12:37Z | — | — |
 
 ## Out of scope
 
