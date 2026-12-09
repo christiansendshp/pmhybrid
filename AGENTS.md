@@ -71,7 +71,10 @@ In order, skipping nothing:
 
 1. Update only the project truths the change affects.
 2. Use `claim`/`pause`/`handoff`/`review`/`done` for task state, `append-log`
-   only outside the lifecycle.
+   only outside the lifecycle. Never `append-log` under the id of a task that
+   is held (`IN_PROGRESS`, `PAUSE`, `REVIEW`): outside Factory mode the note
+   becomes that task's latest status and `rotate` drops its claim. A note about
+   a held task goes in the summary of its next `claim`/`pause`/`handoff`/`done`.
 3. Run `rotate`, then `check`. Do not report completion while it fails.
 
 ## Agent identity
