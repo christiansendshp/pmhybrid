@@ -3,7 +3,7 @@
 ## Operational summary
 
 - Verified capabilities: 277
-- Latest verification: `check green; the tree's code is the one VALIDAR passed in GAP-80 (docs-only change)` (2026-12-09)
+- Latest verification: `check green (docs only)` (2026-12-09)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
