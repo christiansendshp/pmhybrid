@@ -210,6 +210,12 @@ so the next attempt does not start from zero:
   `init`, `claim`, `check` and `status` on a scratch project, 4 to 8 s each on Windows, for 98 s of the 1100. They are
   the contract between the entries PM Hub writes and the skill, so they stay; splitting the files would not lower the
   total work.
+- **Measured again on 2026-12-09 (Roadmap GAP-82), 91 files and 845 tests:** `check` 12 s, `lint` 13 s, `typecheck` 20 s,
+  `build` 23 s, unit 95 s (api 13 s, web 64 s), e2e 199 to 293 s; 5 to 6.5 minutes in all, so the five-minute mark
+  of GAP-44 no longer holds. The e2e wall time stayed the sum of its tests over 12 workers (2322 s / 12 = 194 s, 199 s
+  measured), with a median test of 2 s, a 90th percentile of 5.4 s and the skill-running files at the top
+  (`ledger-qa-handoff` 161 s, `task-table` 89 s, `pickup-after-assignment` 86 s, `ledger-name` 83 s, `llm` 79 s).
+  CI measured 310 to 491 s. Nothing in the repository lowers that without a change the owner has to take (GAP-82).
 - Per-file timings: `pnpm exec vitest run --config ./vitest.config.e2e.ts --reporter=json --outputFile=times.json` in
   `apps/api`, then read each `testResults[].endTime - startTime`.
 
@@ -222,6 +228,11 @@ for a machine that something else is using (VALIDAR shares it with the other pro
 - **web unit:** `testTimeout` and `hookTimeout` 15 s in `apps/web/vitest-base.config.ts`, which `ng test` reads
   because `angular.json` sets `runnerConfig: true`. The builder looks for that exact name (`vitest-base.config.*`): a
   file called `vitest.config.ts` is ignored without a word, so a test longer than 5 s still fails.
+- **A sync that waits too long for the machine:** `SynchronizationService.runSync` and the write-back service hold a
+  Prisma transaction that gives up after 20 s (`timeout: 20000`, not configurable). On 2026-12-09 three workers hit it
+  in the same second (`P2028`, "29178 ms passed since the start of the transaction") while the machine stalled for
+  about 25 s; the five files that failed passed alone (35 of 35) and the next full run was green (845 of 845). A run
+  that fails like this is a stalled machine, not a regression: rerun the failing files, then the e2e (GAP-82).
 - **api unit:** Vitest's 5 s default; no timeout there has been recorded.
 - **web a11y:** `expect.timeout` 15 s in `apps/web/playwright.config.a11y.mts` (30 s for a whole test). On
   2026-12-03, against a database left by the e2e run, a page whose requests all answered 200 was judged late at 5 s:

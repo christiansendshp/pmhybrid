@@ -38,3 +38,10 @@ segments live in `docs/history/`.
 ## [2026-12-09T12:24:33Z] | claude-sonnet-5-5 | GAP-84 | PAUSE | Move tar to 8 once the Angular CLI does
 - Summary: carried forward from docs/history/Agentslog-20261209-005.md at rotation
 - Pause: BLOQUEO - see docs/history/Agentslog-20261209-005.md for detail
+
+## [2026-12-09T13:43:22Z] | claude-sonnet-5-5 | GAP-82 | IN_PROGRESS | Keep VALIDAR under five minutes on a busy machine
+- Summary: Measure where VALIDAR time goes and what fails when the machine stalls
+- Verify: pending
+
+## [2026-12-09T13:44:02Z] | claude-sonnet-5-5 | GAP-82 | PAUSE | Keep VALIDAR under five minutes on a busy machine
+- Pause: BLOQUEO - Needs the owner to choose: accept ~6 min of VALIDAR here, add an env variable for the 20 s sync transaction timeout, or patch the installed skill; tried: per-file timings (sum/12 = wall), 16 workers measured useless in GAP-44, rerun of the 5 failed files and of the e2e (845 of 845)
