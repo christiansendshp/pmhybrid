@@ -18,23 +18,23 @@ segments live in `docs/history/`.
 
 ## Previous segment
 
-- Archive: `docs/history/Agentslog-20261209-004.md`
-- SHA-256: `cffb58f1ea29fa253eb24d21134768d7c025e5aab30d6f02490b2e86f2d3f7f5`
+- Archive: `docs/history/Agentslog-20261209-005.md`
+- SHA-256: `46cfc3b0ed02cd3af74f4acbd4bd4e4b7aa24245eb1fd82e710d36f1aa1e2e37`
 
 ## Entries
 
 ## [2026-12-04T15:03:52Z] | claude-sonnet-5-5 | TASK-24 | PAUSE | Register the agents of SMARTHR with their aliases
-- Summary: carried forward from docs/history/Agentslog-20261209-004.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261209-004.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261209-005.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261209-005.md for detail
 
 ## [2026-10-26T23:32:46Z] | claude-sonnet-5-5 | FEATURE-10 | PAUSE | Agents identify themselves, and the app knows who they are
-- Summary: carried forward from docs/history/Agentslog-20261209-004.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261209-004.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261209-005.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261209-005.md for detail
 
 ## [2026-10-26T23:32:48Z] | claude-sonnet-5-5 | EPIC-02 | PAUSE | Agent identity, development and QA on the Kanban, more views
-- Summary: carried forward from docs/history/Agentslog-20261209-004.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261209-004.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261209-005.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261209-005.md for detail
 
 ## [2026-12-09T12:24:33Z] | claude-sonnet-5-5 | GAP-84 | PAUSE | Move tar to 8 once the Angular CLI does
-- Summary: carried forward from docs/history/Agentslog-20261209-004.md at rotation
-- Pause: BLOQUEO - see docs/history/Agentslog-20261209-004.md for detail
+- Summary: carried forward from docs/history/Agentslog-20261209-005.md at rotation
+- Pause: BLOQUEO - see docs/history/Agentslog-20261209-005.md for detail
