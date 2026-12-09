@@ -216,6 +216,9 @@ so the next attempt does not start from zero:
   measured), with a median test of 2 s, a 90th percentile of 5.4 s and the skill-running files at the top
   (`ledger-qa-handoff` 161 s, `task-table` 89 s, `pickup-after-assignment` 86 s, `ledger-name` 83 s, `llm` 79 s).
   CI measured 310 to 491 s. Nothing in the repository lowers that without a change the owner has to take (GAP-82).
+  **Baseline of the last full VALIDAR on `f5c2542` (HEAD of `origin/develop`, all green): `check` 14 s, `lint` 14 s,
+  `typecheck` 25 s, `build` 25 s, unit 94 s (1125 api and 942 web tests), e2e 242 s (845 tests), 414 s in all.**
+  Compare the next change against it; GAP-82 holds the options for lowering it.
 - Per-file timings: `pnpm exec vitest run --config ./vitest.config.e2e.ts --reporter=json --outputFile=times.json` in
   `apps/api`, then read each `testResults[].endTime - startTime`.
 
