@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 277
-- Latest verification: `check green (docs only)` (2026-12-09)
+- Verified capabilities: 278
+- Latest verification: `full VALIDAR on f5c2542 green; e2e 845 of 845` (2026-12-09)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -292,3 +292,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-79 | Where a table has a Name or Outcome, its Description cell is the task's description: read on creation and when the cell changes (sync keeps the last cell read in Task.documentDescription, outside the row fingerprint); a conflict when PM Hub edited the text since; a first read or a cell that repeats the title never replaces text; read, never written | VALIDAR green 407 s (unit api 1125 web 941, api e2e 843); two independent reviews, 15 e2e of roadmap-skill-name; the long run is GAP-82 | log:GAP-79 | 2026-12-09 |
 | GAP-80 | A sync that removes tasks, phases or epics now tells the active members once, by a count, with a ROADMAP_ROWS_REMOVED notification; a run that removes nothing says nothing; the web words it by count | VALIDAR: check, lint, typecheck, build, unit green; api e2e 845 of 845 on the rerun (see GAP-82 for the first run's load failures) | log:GAP-80 | 2026-12-09 |
 | GAP-81 | Resolved by a rule, not a patch: AGENTS Close step 2 now forbids append-log under a held task id (outside Factory mode the note becomes its latest status and rotate drops the claim); the installed skill stays as installed | check green; the tree's code is the one VALIDAR passed in GAP-80 (docs-only change) | log:GAP-81 | 2026-12-09 |
+| GAP-85 | VALIDAR baseline, green on f5c2542: check 14 s, lint 14 s, typecheck 25 s, build 25 s, unit 94 s, e2e 242 s, 414 s in all | full VALIDAR on f5c2542 green; e2e 845 of 845 | log:GAP-85 | 2026-12-09 |
