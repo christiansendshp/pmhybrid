@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 273
-- Latest verification: `VALIDAR green 230 s (unit api 1104 web 941, api e2e 833); 10 of 16 new e2e fail without the removal call; independent review fixed` (2026-12-09)
+- Verified capabilities: 274
+- Latest verification: `VALIDAR green 280 s (unit api 1104 web 941, api e2e 833); pnpm audit --prod: no known vulnerabilities` (2026-12-09)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -288,3 +288,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-76 | develop is deployed to pmhybrid-prod with a restored-and-checked backup; TASK-24 waits for the owner's sign-in | dump restored with equal counts; 11 migrations applied (42); health ok; 3 projects synced after, 0 errors; VALIDAR green with e2e | log:GAP-76 | 2026-12-04 |
 | GAP-77 | A Roadmap line that leaves with no DONE entry marks its task ELIMINADA: off every panel, listed on request, reversible (ADR-041). Decision and dropped tests: docs/history/Agentslog-20261204-012.md | VALIDAR green 310 s (unit api 1104 web 936); api e2e 814 (no api change since); UI e2e sync spec 7 passed | log:GAP-77 | 2026-12-04 |
 | GAP-78 | A phase or epic whose Roadmap entry leaves with work open is removed (soft delete, off every view, listed with ?removed=true and in Progress); finished ones stay; back when the entry returns, the ledger closes it or its held work is finished. Problem, alternatives, decision, reason, impact: ADR-042 | VALIDAR green 230 s (unit api 1104 web 941, api e2e 833); 10 of 16 new e2e fail without the removal call; independent review fixed | log:GAP-78 | 2026-12-09 |
+| GAP-83 | Overrides in pnpm-workspace.yaml hold the development tooling at patched releases: the full audit falls from 102 advisories (2 critical, 47 high) to 38 (none critical); pnpm audit --prod still finds none. What asks for tar 8 waits in GAP-84 (BLOQUEO) | VALIDAR green 280 s (unit api 1104 web 941, api e2e 833); pnpm audit --prod: no known vulnerabilities | log:GAP-83 | 2026-12-09 |
