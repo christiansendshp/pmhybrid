@@ -60,6 +60,10 @@ import {
   type HierarchySummary,
 } from './hierarchy-sync.service.js';
 import { rowAgreement } from './row-agreement.util.js';
+import {
+  descriptionOfNewTask,
+  judgeDescription,
+} from './row-description.util.js';
 import { RoadmapRemovalService } from './roadmap-removal.service.js';
 import { rowContentHash } from './row-content-hash.util.js';
 import { describeSyncFailure } from './sync-failure.util.js';
@@ -770,7 +774,15 @@ export class SynchronizationService {
           summary,
           requireQaApproval,
         );
-        if (changed) {
+        const described = await this.reconcileDescription(
+          tx,
+          existing,
+          row,
+          openForTask,
+          summary,
+          changed,
+        );
+        if (changed || described) {
           summary.tasksUpdated += 1;
         }
         taskId = existing.id;
@@ -1059,6 +1071,7 @@ export class SynchronizationService {
           row.statusMapped ?? TaskStatus.PENDIENTE,
         ),
         acceptanceCriteria: row.acceptanceCheck,
+        ...descriptionOfNewTask(row, title),
         entryType: row.entryType,
         priority: row.priority,
         progressPercent: row.progress,
@@ -1463,8 +1476,9 @@ export class SynchronizationService {
     row: ParsedRoadmapRow,
     open: OpenConflict[],
     summary: SyncSummary,
+    alsoAgree: Record<string, boolean> = {},
   ): Promise<void> {
-    const agrees = rowAgreement(row, task);
+    const agrees = { ...rowAgreement(row, task), ...alsoAgree };
     // Filtered, so it is a copy: closing a conflict removes it from `open`.
     const fieldConflicts = open.filter(
       (conflict) => conflict.kind === 'CONCURRENT_FIELD_EDIT',
@@ -1486,6 +1500,84 @@ export class SynchronizationService {
         );
       }
     }
+  }
+
+  /**
+   * The `Description` cell of a row, against the cell as it was last read (Roadmap GAP-79). Apart from the
+   * row's fingerprint, which does not count it: the description is read from the document and never written
+   * to it, so a task that differs from the cell is a local edit that stands, and only a change of the cell
+   * itself is news. `changed` says the row was reconciled in this run, which may have changed the task
+   * under it (a new title clears a description the system generated). Returns whether the task's
+   * description was changed.
+   */
+  private async reconcileDescription(
+    tx: Prisma.TransactionClient,
+    read: Prisma.TaskGetPayload<object>,
+    row: ParsedRoadmapRow,
+    open: OpenConflict[],
+    summary: SyncSummary,
+    changed: boolean,
+  ): Promise<boolean> {
+    const task = changed
+      ? await tx.task.findUniqueOrThrow({ where: { id: read.id } })
+      : read;
+    const verdict = judgeDescription(row.description, task);
+    if (verdict === 'none') {
+      return false;
+    }
+    const cell = row.description ?? '';
+    if (verdict === 'follow') {
+      // Only if the text is still what was judged: a person's edit does not wait for this run's lock.
+      const { count } = await tx.task.updateMany({
+        where: { id: task.id, description: task.description },
+        data: { description: cell, documentDescription: cell },
+      });
+      if (count === 0) {
+        return false;
+      }
+      const diff = diffFields(task as unknown as Record<string, unknown>, {
+        description: cell,
+      });
+      if (diff) {
+        await this.audit.record(
+          {
+            projectId: task.projectId,
+            entityType: 'Task',
+            entityId: task.id,
+            operation: 'ROADMAP_FIELD_UPDATE',
+            origin: 'ROADMAP',
+            ...diff,
+          },
+          tx,
+        );
+      }
+      await this.closeAgreedFieldConflicts(
+        tx,
+        { ...task, description: cell },
+        row,
+        open,
+        summary,
+        { description: true },
+      );
+      return true;
+    }
+    // Only the cell is remembered; the task did not change, so its `updatedAt` does not move.
+    await tx.$executeRaw`UPDATE "Task" SET "documentDescription" = ${cell} WHERE "id" = ${task.id}`;
+    if (verdict === 'conflict') {
+      await this.raiseFieldConflict(
+        tx,
+        task,
+        open,
+        { description: task.description },
+        { description: cell },
+        summary,
+      );
+    } else if (task.description === cell) {
+      await this.closeAgreedFieldConflicts(tx, task, row, open, summary, {
+        description: true,
+      });
+    }
+    return false;
   }
 
   /** Step 5. Returns whether anything was actually written. */

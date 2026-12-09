@@ -208,6 +208,7 @@ Task(
   blockedSince?,                         // when it entered the BLOCKED table; null while not in it (Roadmap TASK-31)
   sourceOrigin: UI|ROADMAP|AGENTSLOG,     // immutable at creation; AGENTSLOG = imported from closed ledger work (TASK-34)
   lastSyncedContentHash?, lastSyncedAt?,
+  documentDescription?,                  // the Description cell of its row as sync last read it; the description is read, never written (GAP-79)
   deletedAt?,                            // soft delete: out of every panel; listed only as ELIMINADA (GAP-77)
   removalCause?: APP|ROADMAP|STRUCTURAL, // what removed it; only a person's removal (APP) is final for sync
   createdAt, updatedAt

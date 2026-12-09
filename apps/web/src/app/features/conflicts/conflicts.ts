@@ -27,6 +27,7 @@ const ROADMAP_TABLES = ['ACTIVE', 'NEAR_TERM', 'BLOCKED'] as const;
 const FIELD_LABELS: Record<string, string> = {
   title: 'Resultado (título)',
   acceptanceCriteria: 'Criterio de aceptación',
+  description: 'Descripción',
   status: 'Estado',
   rawOwner: 'Propietario',
   statusRaw: 'Estado en el documento',

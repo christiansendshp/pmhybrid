@@ -5,6 +5,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { PrismaService } from './../src/prisma/prisma.service.js';
 import { DEMO_EMAIL, DEMO_PASSWORD } from './../prisma/demo-credentials.js';
 import { createScratchDocsPath } from './helpers/scratch-docs.js';
 
@@ -76,6 +77,7 @@ const LEDGER = `# Agents log
 describe('The Name and Description of the latest skill (e2e, Roadmap TASK-26)', () => {
   let app: INestApplication<App>;
   let ownerToken: string;
+  let prisma: PrismaService;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -86,6 +88,7 @@ describe('The Name and Description of the latest skill (e2e, Roadmap TASK-26)', 
       new ValidationPipe({ whitelist: true, transform: true }),
     );
     await app.init();
+    prisma = moduleFixture.get(PrismaService);
     const login = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
@@ -125,9 +128,10 @@ describe('The Name and Description of the latest skill (e2e, Roadmap TASK-26)', 
       .get(`/projects/${projectId}/tasks`)
       .set('Authorization', auth())
       .expect(200);
-    return new Map<string, { id: string; title: string; status: string }>(
-      res.body.map((task: { externalId: string }) => [task.externalId, task]),
-    );
+    return new Map<
+      string,
+      { id: string; title: string; status: string; description: string | null }
+    >(res.body.map((task: { externalId: string }) => [task.externalId, task]));
   }
 
   it('takes the Name of a row as the title of its task, in every table, and never queues one for normalization', async () => {
@@ -149,6 +153,190 @@ describe('The Name and Description of the latest skill (e2e, Roadmap TASK-26)', 
       'F01-BUG-01': 'The importer drops the last row',
     });
     expect(all.get('N-1')!.status).toBe('EN_DESARROLLO');
+  });
+
+  it('takes the Description of a row as the description of its task, where the table has a Name (Roadmap GAP-79)', async () => {
+    const { projectId } = await project();
+
+    await sync(projectId).expect(201);
+
+    const all = await tasks(projectId);
+    expect(
+      Object.fromEntries([...all].map(([id, task]) => [id, task.description])),
+    ).toEqual({
+      'N-1':
+        'The importer reads a CSV, validates its header and reports every bad row, with a count',
+      'N-2': null,
+      'F01-E01-T01':
+        'A bad header is reported with the line and the column it was found in',
+      'F01-BUG-01':
+        'The importer drops the last row of a file that has no trailing newline',
+    });
+  });
+
+  it('follows a Description the document changes, and keeps what it has when the cell is emptied (Roadmap GAP-79)', async () => {
+    const { projectId, docsPath } = await project();
+    await sync(projectId).expect(201);
+    const rewrite = (cell: string) => setCell(docsPath, cell);
+
+    rewrite('It reads a CSV and reports bad rows');
+    const changed = await sync(projectId).expect(201);
+    const afterChange = (await tasks(projectId)).get('N-1')!.description;
+    rewrite('—');
+    await sync(projectId).expect(201);
+    const afterEmptying = (await tasks(projectId)).get('N-1')!.description;
+
+    expect([
+      changed.body.summary.tasksUpdated,
+      afterChange,
+      afterEmptying,
+    ]).toEqual([
+      1,
+      'It reads a CSV and reports bad rows',
+      'It reads a CSV and reports bad rows',
+    ]);
+  });
+
+  /** Writes the Description cell of N-1 in the document. */
+  const setCell = (docsPath: string, cell: string) => {
+    const file = path.join(docsPath, 'Roadmap.md');
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf-8').replace(
+        /(\| N-1 \| Ship the importer \| )[^|]*( \|)/,
+        `$1${cell}$2`,
+      ),
+      'utf-8',
+    );
+  };
+
+  const describeInApp = (projectId: string, id: string, description: string) =>
+    request(server())
+      .patch(`/projects/${projectId}/tasks/${id}`)
+      .set('Authorization', auth())
+      .send({ description })
+      .expect(200);
+
+  /** N-1 after the app edited its description and the document changed the cell. */
+  async function describedTwoWays() {
+    const { projectId, docsPath } = await project();
+    await sync(projectId).expect(201);
+    const id = (await tasks(projectId)).get('N-1')!.id;
+    await describeInApp(projectId, id, 'My own notes on the importer');
+    setCell(docsPath, 'The document says something else');
+    const run = await sync(projectId).expect(201);
+    return { projectId, docsPath, id, run };
+  }
+
+  it('raises a conflict, and keeps the text, when the app edited the description and the cell changed (Roadmap GAP-79)', async () => {
+    const { projectId, run } = await describedTwoWays();
+
+    expect([
+      run.body.summary.conflictsRaised,
+      (await tasks(projectId)).get('N-1')!.description,
+    ]).toEqual([1, 'My own notes on the importer']);
+  });
+
+  it('does not raise that conflict again on the next run, while the cell stays as it is (Roadmap GAP-79)', async () => {
+    const { projectId } = await describedTwoWays();
+
+    const next = await sync(projectId).expect(201);
+
+    const open = await request(server())
+      .get(`/projects/${projectId}/conflicts?resolved=false`)
+      .set('Authorization', auth())
+      .expect(200);
+    expect([next.body.summary.conflictsRaised, open.body.length]).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it('closes that conflict by itself when the cell comes back to what the app has (Roadmap GAP-79)', async () => {
+    const { projectId, docsPath } = await describedTwoWays();
+
+    setCell(docsPath, 'My own notes on the importer');
+    await sync(projectId).expect(201);
+
+    const open = await request(server())
+      .get(`/projects/${projectId}/conflicts?resolved=false`)
+      .set('Authorization', auth())
+      .expect(200);
+    expect(open.body).toEqual([]);
+  });
+
+  it('raises a conflict for the first thing the document says over text the app wrote beside an empty cell (Roadmap GAP-79)', async () => {
+    const { projectId, docsPath } = await project();
+    setCell(docsPath, '—');
+    await sync(projectId).expect(201);
+    const id = (await tasks(projectId)).get('N-1')!.id;
+    await describeInApp(projectId, id, 'My own notes on the importer');
+
+    setCell(docsPath, 'The document says something at last');
+    const run = await sync(projectId).expect(201);
+
+    expect([
+      run.body.summary.conflictsRaised,
+      (await tasks(projectId)).get('N-1')!.description,
+    ]).toEqual([1, 'My own notes on the importer']);
+  });
+
+  it('puts the document\'s text over the app\'s when the conflict is settled for the document (Roadmap GAP-79)', async () => {
+    const { projectId } = await describedTwoWays();
+    const open = await request(server())
+      .get(`/projects/${projectId}/conflicts?resolved=false`)
+      .set('Authorization', auth())
+      .expect(200);
+
+    await request(server())
+      .post(`/projects/${projectId}/conflicts/${open.body[0].id}/resolve`)
+      .set('Authorization', auth())
+      .send({ strategy: 'KEEP_EXTERNAL' })
+      .expect(201);
+
+    expect((await tasks(projectId)).get('N-1')!.description).toBe(
+      'The document says something else',
+    );
+  });
+
+  it('leaves a description the app edited alone while the cell is not the thing that changed (Roadmap GAP-79)', async () => {
+    const { projectId, docsPath } = await project();
+    await sync(projectId).expect(201);
+    const id = (await tasks(projectId)).get('N-1')!.id;
+    await describeInApp(projectId, id, 'My own notes on the importer');
+    const file = path.join(docsPath, 'Roadmap.md');
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf-8').replace('| it reads a CSV |', '| it reads two CSVs |'),
+      'utf-8',
+    );
+
+    const run = await sync(projectId).expect(201);
+
+    expect([
+      run.body.summary.conflictsRaised,
+      (await tasks(projectId)).get('N-1')!.description,
+    ]).toEqual([0, 'My own notes on the importer']);
+  });
+
+  it('keeps the text a task already had when it reads the cell for the first time, and protects it afterwards (Roadmap GAP-79)', async () => {
+    const { projectId, docsPath } = await project();
+    await sync(projectId).expect(201);
+    const id = (await tasks(projectId)).get('N-1')!.id;
+    // A task as it was before the cell was read at all.
+    await prisma.task.update({
+      where: { id },
+      data: { description: 'Notes from before', documentDescription: null },
+    });
+
+    await sync(projectId).expect(201);
+    const afterFirstRead = (await tasks(projectId)).get('N-1')!.description;
+    setCell(docsPath, 'The document says something else');
+    const run = await sync(projectId).expect(201);
+
+    expect([afterFirstRead, run.body.summary.conflictsRaised]).toEqual([
+      'Notes from before',
+      1,
+    ]);
   });
 
   it('writes a task created in the app as a row with a Name of 10 words or fewer and the whole title as its Description', async () => {
@@ -195,6 +383,34 @@ describe('The Name and Description of the latest skill (e2e, Roadmap TASK-26)', 
     });
     const all = await tasks(projectId);
     expect(all.get(created.body.externalId)!.title).toBe(title);
+    // The Description it was written with is the title again, which says nothing more (Roadmap GAP-79).
+    expect(all.get(created.body.externalId)!.description).toBeNull();
+  });
+
+  it('does not take the old title left in the Description for a description when the app renames the task (Roadmap GAP-79)', async () => {
+    const { projectId } = await project();
+    await sync(projectId).expect(201);
+    const created = await request(server())
+      .post(`/projects/${projectId}/tasks`)
+      .set('Authorization', auth())
+      .send({
+        title:
+          'Make the importer report every row it had to skip, with the reason',
+        acceptanceCriteria: 'Every skipped row is reported',
+      })
+      .expect(201);
+    await sync(projectId).expect(201);
+
+    await request(server())
+      .patch(`/projects/${projectId}/tasks/${created.body.id}`)
+      .set('Authorization', auth())
+      .send({ title: 'Make the importer name every skipped row' })
+      .expect(200);
+    await sync(projectId).expect(201);
+
+    expect(
+      (await tasks(projectId)).get(created.body.externalId)!.description,
+    ).toBeNull();
   });
 
   it('writes a title edited in the app into the Name only, leaving the Description the document has', async () => {

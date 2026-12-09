@@ -66,6 +66,10 @@ const EDITABLE_FIELD_VALIDATORS: Record<
     value === null || typeof value === 'string'
       ? null
       : 'acceptanceCriteria must be a string or null',
+  description: (value) =>
+    value === null || typeof value === 'string'
+      ? null
+      : 'description must be a string or null',
   status: (value) =>
     typeof value === 'string' && TASK_STATUSES.has(value)
       ? null

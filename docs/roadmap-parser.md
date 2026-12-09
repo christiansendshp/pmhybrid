@@ -57,8 +57,11 @@ Description | Acceptance check | Status | Owner | Depends on | Pause reason`
 Depends on | Pause reason` (Gaps). The title is `Outcome`, else `Name`, else
   `Description` (the Gaps table of the version before it had no `Name`). A `Name` is
   at most 10 words, so such a row is never queued for title normalization
-  (`docs/title-normalization.md`), and the `Description` is not read into the task:
-  it stays in the document, which is the truth for it.
+  (`docs/title-normalization.md`). Where the table has an `Outcome` or a `Name`, the
+  `Description` is the task's description (Roadmap GAP-79): it is read into `Task.description`
+  and followed when the document changes it. A cell that is empty or only repeats the
+  title (what PM Hub writes beside a `Name`) says nothing and is not read; where the
+  `Description` is the title itself it is not read a second time.
 - `Severity` is not imported (the task model has no field it maps to);
   `Phase` places a Gaps row (see below).
 - `Status` is `TODO`, `IN_PROGRESS`, `PAUSE` or `DONE`. `PAUSE` is a valid

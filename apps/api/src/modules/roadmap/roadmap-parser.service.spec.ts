@@ -442,6 +442,33 @@ describe('RoadmapParserService: the Name and Description columns of the latest s
     });
   });
 
+  it('reads the Description of a table that has a title of its own as the description of the row (Roadmap GAP-79)', () => {
+    const { rows } = new RoadmapParserService().parseTolerant(NAMED);
+
+    expect(
+      Object.fromEntries(rows.map((row) => [row.externalId, row.description])),
+    ).toEqual({
+      'T-1': 'A long description that says much more than the name does',
+      'T-2': undefined,
+      'GAP-1': 'The gap in full',
+    });
+  });
+
+  it('reads no description where the cell is empty or only repeats the Name (Roadmap GAP-79)', () => {
+    const { rows } = new RoadmapParserService().parseTolerant(
+      [
+        '## Active work',
+        '',
+        '| ID | Name | Description | Acceptance check | Status | Owner | Depends on | Pause reason |',
+        '|---|---|---|---|---|---|---|---|',
+        '| T-1 | Short name | Short name | it works | TODO | — | — | — |',
+        '| T-2 | Other name | — | it works | TODO | — | — | — |',
+      ].join('\n'),
+    );
+
+    expect(rows.map((row) => row.description)).toEqual([undefined, undefined]);
+  });
+
   it('still takes the Description as the title of a Gaps table that has no Name', () => {
     const { rows } = new RoadmapParserService().parseTolerant(
       [
@@ -454,5 +481,7 @@ describe('RoadmapParserService: the Name and Description columns of the latest s
     );
 
     expect(rows[0].outcome).toBe('The gap in full');
+    // It is the title, so it is not read a second time as the description.
+    expect(rows[0].description).toBeUndefined();
   });
 });

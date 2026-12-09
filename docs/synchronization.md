@@ -239,9 +239,39 @@ work, the way a task created in PM Hub is written (write-back trigger
 **A task a person removed** in PM Hub (BR-010) never comes back this way: sync
 skips it, whatever the document says.
 
-Not covered: a change of a row's `Description` cell alone is not reflected
-(Roadmap GAP-79). A removal raises no conflict and sends no notification; the
-run's summary and the removed list say what left.
+A removal raises no conflict and sends no notification; the run's summary and
+the removed list say what left.
+
+### The Description cell (Roadmap GAP-79)
+
+In a table that has a title of its own (`Outcome` or `Name`), the `Description`
+cell is the task's description. A task created from the row takes it. The
+description is only read, never written to the document, so a task that differs
+from the cell is a local edit that stands, not a difference to settle: sync keeps
+the cell as it last read it (`Task.documentDescription`, outside the row's
+fingerprint) and acts only when the cell itself changes:
+
+- the task has no text, the one the system generated, or still what the cell said
+  before: it follows the cell, audited as a `ROADMAP_FIELD_UPDATE`;
+- its text was changed in PM Hub since the cell was read (a row whose cell was
+  empty counts as read: the first thing the document later says there is news): a
+  `CONCURRENT_FIELD_EDIT` conflict (once per change of the cell), and the local
+  text stays until someone settles it. `KEEP_EXTERNAL` puts the cell's text on the
+  task; `KEEP_LOCAL` and `MANUAL_EDIT` write nothing to the cell, as with
+  `rawOwner`. The conflict closes itself when the cell comes back to what the
+  task holds;
+- a cell read for the first time (a task from before sync read it, or a task
+  created in PM Hub with text) never replaces text the task already has: it is
+  only remembered, and protects that text from then on.
+
+What the cell does not say changes nothing: an emptied cell (`—`), a cell that
+repeats the title or the title as it was before normalization (what PM Hub writes
+beside a `Name`; it is remembered, so renaming the task in PM Hub, which leaves
+the old title in the cell, does not turn that title into a description), a table
+whose `Description` is the title. YAML entries have no such cell and are not
+affected. Remembering a cell does not touch the task's `updatedAt`, and the task
+follows a cell only if its text is still the one judged (a person's edit that
+lands first is not overwritten).
 
 ### Phases and epics that leave the Roadmap (Roadmap GAP-78)
 
@@ -838,7 +868,8 @@ written exactly as before.
   The title (`Outcome`) is written to the `Name` cell in a table that has one,
   shortened to its first 10 words (the skill's `check` refuses a longer or an
   empty Name), and a new row also gets the whole title as its `Description`; an
-  existing row's `Description` is never touched. Where a table has neither, the
+  existing row's `Description` is never touched (and, read back, it is no
+  description: it repeats the title). Where a table has neither, the
   title goes to `Description`. A new task's first row still goes to Active work
   (Roadmap TASK-26).
 - **Status is the skill's word.** Every Status cell of the file must be `TODO`,
@@ -994,7 +1025,7 @@ records the missing row the same way `KEEP_LOCAL` does.
   versions) and each value is validated like the same edit elsewhere: `title`
   not blank, `status` one of the board's, `assigneeActorId` an active member of the
   project, `priority` `CRITICAL`…`LOW` or null, `progressPercent` a whole number from 0
-  to 100 or null, `acceptanceCriteria`/`rawOwner` text or null, `roadmapTable`
+  to 100 or null, `acceptanceCriteria`/`rawOwner`/`description` text or null, `roadmapTable`
   `ACTIVE`/`NEAR_TERM`/`BLOCKED` or null. Anything else is a 400.
 - **A resolution is no way around the rules of the change it applies.** The route
   needs `conflict.resolve`; applying a status needs what the same move would
@@ -1018,7 +1049,8 @@ later sync repaired the document.
   mapped `status`; a BLOCKED entry keeps its own), `assigneeActorId` (the
   owner, as in "Owner and assignee") and, in an entry of the YAML format,
   `priority` and `progressPercent` (as in "Type, priority and progress").
-  `rawOwner` is only the owner's raw text and is not written.
+  `rawOwner` is only the owner's raw text and is not written, nor is `description`
+  (the cell is only read).
 - **`KEEP_EXTERNAL` closes the window of unsynced edits** (`lastSyncedAt = now`)
   when the row is still the one sync read, agrees with the task on its status and
   on every other field it carries, and no other conflict of the task is open.

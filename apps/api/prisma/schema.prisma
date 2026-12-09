@@ -364,6 +364,9 @@ model Task {
   // The description normalization wrote: while `description` still equals it the
   // text is the system's to replace; once a person edits it, it is theirs.
   generatedDescription       String?
+  // The `Description` cell of the task's row as sync last read it (Roadmap GAP-79): a change of the cell is
+  // told from the task's own text against it, because the description is never written to the document.
+  documentDescription        String?
 
   startDate     DateTime?
   estimatedDate DateTime?

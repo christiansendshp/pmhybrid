@@ -18,6 +18,8 @@ export interface ParsedRoadmapRow {
   externalId: string;
   table: RoadmapTable;
   outcome?: string;
+  /** What the `Description` cell says beyond the title, where the table has a title of its own (Roadmap GAP-79). */
+  description?: string;
   acceptanceCheck?: string;
   statusRaw?: string;
   /** null = present but not a recognized token — docs/roadmap-parser.md: never default to PENDIENTE. */
@@ -265,9 +267,20 @@ export class RoadmapParserService {
           }
         } else {
           // The title is the `Outcome` of the old tables, the `Name` of the latest skill's (at most 10
-          // words, so never one to normalize; its `Description` holds the rest and is not read), and the
-          // `Description` of the skill's Gaps table before it had a Name (Roadmap TASK-26, GAP-43).
+          // words, so never one to normalize; its `Description` holds the rest, read as the description),
+          // and the `Description` of the skill's Gaps table before it had a Name (Roadmap TASK-26, GAP-43).
           row.outcome = get('Outcome') ?? get('Name') ?? get('Description');
+          // Where the table has a title of its own the `Description` is the task's description; a cell that
+          // only repeats the title (what PM Hub writes beside a Name) says nothing more (Roadmap GAP-79).
+          const detail = get('Description');
+          if (
+            (table.headers.includes('Outcome') ||
+              table.headers.includes('Name')) &&
+            detail !== undefined &&
+            detail !== row.outcome
+          ) {
+            row.description = detail;
+          }
           row.acceptanceCheck = get('Acceptance check');
           const statusCell = get('Status');
           if (statusCell) {
