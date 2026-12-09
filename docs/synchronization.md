@@ -239,8 +239,13 @@ work, the way a task created in PM Hub is written (write-back trigger
 **A task a person removed** in PM Hub (BR-010) never comes back this way: sync
 skips it, whatever the document says.
 
-A removal raises no conflict and sends no notification; the run's summary and
-the removed list say what left.
+A removal raises no conflict. It does send one notification, `ROADMAP_ROWS_REMOVED`
+(payload `{ syncRunId, tasksRemoved, structureRemoved }`), to every active member
+except whoever ran the sync, and only when the run removed something: one for the
+run, however many rows left, because a merge that drops rows is what somebody has
+to notice (Roadmap GAP-80). The count is of removals made by that run, so a run
+that finds the same rows already gone says nothing. The run's summary and the
+removed list say which rows left.
 
 ### The Description cell (Roadmap GAP-79)
 

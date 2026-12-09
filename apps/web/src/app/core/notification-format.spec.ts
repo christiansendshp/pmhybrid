@@ -57,6 +57,21 @@ describe('describeNotification (brief §29)', () => {
     ).toBe('La sincronización no pudo leer 1 entrada del Roadmap: F1-T104');
   });
 
+  it('says what a sync took off the panels, by count (Roadmap GAP-80)', () => {
+    const describeRemoval = (payload: Record<string, unknown>) =>
+      describeNotification(notification({ type: 'ROADMAP_ROWS_REMOVED', payload }));
+
+    expect(describeRemoval({ tasksRemoved: 3, structureRemoved: 0 })).toBe(
+      'La sincronización quitó 3 tareas porque salieron del Roadmap: quedan en la lista como eliminadas',
+    );
+    expect(describeRemoval({ tasksRemoved: 1, structureRemoved: 2 })).toBe(
+      'La sincronización quitó 1 tarea y 2 fases o épicas porque salieron del Roadmap: quedan en la lista como eliminadas',
+    );
+    expect(describeRemoval({ tasksRemoved: 0, structureRemoved: 1 })).toBe(
+      'La sincronización quitó 1 fase o épica porque salió del Roadmap: queda en la lista como eliminada',
+    );
+  });
+
   it('surfaces the sync failure message', () => {
     expect(
       describeNotification(

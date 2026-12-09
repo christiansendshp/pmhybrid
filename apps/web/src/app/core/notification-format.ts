@@ -60,6 +60,19 @@ export function describeNotification(notification: Notification): string {
       const listed = ids.length > 0 ? `: ${ids.join(', ')}` : '';
       return `La sincronización no pudo leer ${count === 1 ? '1 entrada' : `${count} entradas`} del Roadmap${listed}`;
     }
+    case 'ROADMAP_ROWS_REMOVED': {
+      const tasks = count(payload, 'tasksRemoved');
+      const structure = count(payload, 'structureRemoved');
+      const parts = [
+        tasks > 0 ? (tasks === 1 ? '1 tarea' : `${tasks} tareas`) : '',
+        structure > 0 ? (structure === 1 ? '1 fase o épica' : `${structure} fases o épicas`) : '',
+      ].filter(Boolean);
+      const what = parts.length > 0 ? parts.join(' y ') : 'filas';
+      // Both a task and a phase or epic are feminine, so one grammar covers whatever left.
+      return tasks + structure === 1
+        ? `La sincronización quitó ${what} porque salió del Roadmap: queda en la lista como eliminada`
+        : `La sincronización quitó ${what} porque salieron del Roadmap: quedan en la lista como eliminadas`;
+    }
     case 'TASK_ASSIGNED':
       return `Te asignaron la tarea «${taskTitle(payload)}»`;
     case 'TASK_REASSIGNED':

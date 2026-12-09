@@ -273,6 +273,9 @@ export class SynchronizationService {
       entryErrors: outcome.entryErrorsChanged
         ? outcome.summary.entryErrors
         : [],
+      // What the run took off the panels (Roadmap GAP-80).
+      tasksRemoved: outcome.summary.tasksRemoved,
+      structureRemoved: outcome.summary.structureRemoved,
       requesterActorId,
     });
     return outcome.syncRun;

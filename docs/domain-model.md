@@ -346,13 +346,14 @@ ProjectSeen(actorId, projectId, seenAt)      // @@id([actorId, projectId]); unti
 
 Notification(id, actorId, projectId, type, payload? jsonb, readAt?, createdAt)
   // type: CONFLICTS_DETECTED | SYNC_FAILED | ROADMAP_ENTRIES_INVALID
+  //       | ROADMAP_ROWS_REMOVED                               (Roadmap GAP-80)
   //       | TASK_ASSIGNED | TASK_REASSIGNED | TASK_COMMENTED   (Roadmap GAP-36c)
   //       | TASK_BLOCKED | TASK_UNBLOCKED                      (Roadmap TASK-40)
   //       | PHASE_COMPLETED                                    (Roadmap TASK-41)
   //       | PERIOD_SUMMARY                                     (Roadmap TASK-42)
 ```
 
-**Who is told what** (Roadmap GAP-36c). The first three go to every active member
+**Who is told what** (Roadmap GAP-36c). The first four go to every active member
 of the project except whoever triggered the run. The task events go to one person
 and never to whoever caused them: `TASK_ASSIGNED` to the new assignee,
 `TASK_REASSIGNED` to the previous one (the task moved to somebody else),

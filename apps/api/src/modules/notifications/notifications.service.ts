@@ -11,6 +11,9 @@ interface SyncCompletedPayload {
   conflictsRaised: number;
   /** Roadmap entries sync could not read — only when that set changed since the previous run (Roadmap BUG-05). */
   entryErrors?: { id: string; reason: string }[];
+  /** Tasks, and phases and epics, the run removed because their Roadmap line left (Roadmap GAP-80). */
+  tasksRemoved?: number;
+  structureRemoved?: number;
   /** Undefined for a SCHEDULED run — nobody to exclude. */
   requesterActorId?: string;
 }
@@ -141,6 +144,18 @@ export class NotificationsService {
             .slice(0, 5)
             .map(({ id, reason }) => ({ id, reason })),
         },
+        payload.requesterActorId,
+      );
+    }
+    const tasksRemoved = payload.tasksRemoved ?? 0;
+    const structureRemoved = payload.structureRemoved ?? 0;
+    if (tasksRemoved + structureRemoved > 0) {
+      // One for the run, however many it removed: they are listed as removed, and a bad merge that drops
+      // rows is what somebody has to notice (Roadmap GAP-80).
+      await this.notifyProjectMembers(
+        payload.projectId,
+        'ROADMAP_ROWS_REMOVED',
+        { syncRunId: payload.syncRunId, tasksRemoved, structureRemoved },
         payload.requesterActorId,
       );
     }

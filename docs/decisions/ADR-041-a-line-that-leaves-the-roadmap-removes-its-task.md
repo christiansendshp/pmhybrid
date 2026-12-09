@@ -6,7 +6,7 @@
 
 ## Decision
 
-A Roadmap line that leaves with no DONE entry removes its task: a soft delete shown as ELIMINADA in the list view and its CSV, and on no panel (BR-003). The cause of a removal is kept (APP, ROADMAP, STRUCTURAL). What the document removed comes back with its row, with a later DONE entry (which completes it, or asks a QA approver) or with Restaurar la fila (task.write), keeping its dependencies, comments and subtasks, and its assignee unless that actor is no longer a member. What a person removed in PM Hub never comes back (BR-010). A task that never had a row, a finished task, an unreadable entry and an empty document remove nothing. ELIMINADA is no value of Task.status. A removal raises no conflict and sends no notification. This replaces the vanished-row part of ADR-025
+A Roadmap line that leaves with no DONE entry removes its task: a soft delete shown as ELIMINADA in the list view and its CSV, and on no panel (BR-003). The cause of a removal is kept (APP, ROADMAP, STRUCTURAL). What the document removed comes back with its row, with a later DONE entry (which completes it, or asks a QA approver) or with Restaurar la fila (task.write), keeping its dependencies, comments and subtasks, and its assignee unless that actor is no longer a member. What a person removed in PM Hub never comes back (BR-010). A task that never had a row, a finished task, an unreadable entry and an empty document remove nothing. ELIMINADA is no value of Task.status. A removal raises no conflict; the run tells the members once, by a count (`ROADMAP_ROWS_REMOVED`, Roadmap GAP-80). This replaces the vanished-row part of ADR-025
 
 ## Reason
 

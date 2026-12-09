@@ -366,6 +366,43 @@ describe('Rows that leave the Roadmap (e2e, Roadmap GAP-77)', () => {
 
       expect(await assignedTitles()).toEqual([]);
     });
+
+    it('tells the other members once, by a count, and says nothing of a run that removed nothing (Roadmap GAP-80)', async () => {
+      const { projectId, docsPath } = await project([
+        { id: 'R-1' },
+        { id: 'R-2' },
+        { id: 'R-3' },
+      ]);
+      const reader = await member(projectId);
+
+      writeRows(docsPath, { id: 'R-3' });
+      await sync(projectId);
+      await sync(projectId);
+
+      const told = (
+        await request(server())
+          .get('/notifications')
+          .set('Authorization', auth(reader.token))
+          .expect(200)
+      ).body.filter(
+        (notification: { type: string }) =>
+          notification.type === 'ROADMAP_ROWS_REMOVED',
+      ) as { payload: Record<string, number> }[];
+      expect(told.map((notification) => notification.payload)).toMatchObject([
+        { tasksRemoved: 2, structureRemoved: 0 },
+      ]);
+      // Whoever ran the sync saw the result in the run itself.
+      const runner = await request(server())
+        .get('/notifications')
+        .set('Authorization', auth())
+        .expect(200);
+      expect(
+        runner.body.filter(
+          (notification: { type: string }) =>
+            notification.type === 'ROADMAP_ROWS_REMOVED',
+        ),
+      ).toEqual([]);
+    });
   });
 
   describe('a row that comes back', () => {

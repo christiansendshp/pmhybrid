@@ -214,6 +214,39 @@ describe('A phase or an epic that leaves the Roadmap (e2e, Roadmap GAP-78)', () 
       });
     });
 
+    it('tells the other members, by the count of phases and epics (Roadmap GAP-80)', async () => {
+      const p = await project(PHASE, EPIC, OPEN_TASK, OTHER_PHASE);
+      const email = `structure-member-${Date.now()}@pmhybrid.local`;
+      const created = await post('/users', {
+        displayName: 'Structure reader',
+        email,
+        password: 'password123',
+      }).expect(201);
+      await post(`/projects/${p.projectId}/members`, {
+        actorId: created.body.id,
+      }).expect(201);
+      const login = await request(server())
+        .post('/auth/login')
+        .send({ email, password: 'password123' })
+        .expect(200);
+
+      p.write(OPEN_TASK, OTHER_PHASE);
+      await p.sync();
+
+      const told = await request(server())
+        .get('/notifications')
+        .set('Authorization', `Bearer ${login.body.accessToken}`)
+        .expect(200);
+      expect(
+        told.body
+          .filter(
+            (notification: { type: string }) =>
+              notification.type === 'ROADMAP_ROWS_REMOVED',
+          )
+          .map((notification: { payload: object }) => notification.payload),
+      ).toMatchObject([{ tasksRemoved: 0, structureRemoved: 2 }]);
+    });
+
     it('removes a phase and the epic under it together', async () => {
       const p = await project(PHASE, EPIC, OPEN_TASK, OTHER_PHASE);
 
