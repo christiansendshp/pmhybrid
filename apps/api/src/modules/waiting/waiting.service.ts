@@ -67,11 +67,11 @@ export class WaitingService {
         },
       }),
       this.prisma.phase.findMany({
-        where: { projectId },
+        where: { projectId, deletedAt: null },
         select: { id: true, name: true },
       }),
       this.prisma.epic.findMany({
-        where: { projectId },
+        where: { projectId, deletedAt: null },
         select: { id: true, name: true },
       }),
     ]);

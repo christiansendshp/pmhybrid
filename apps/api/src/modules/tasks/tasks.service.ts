@@ -1183,11 +1183,13 @@ export class TasksService {
     const [phase, epic, template, parentTask] = await Promise.all([
       refs.phaseId
         ? this.prisma.phase.findFirst({
-            where: { id: refs.phaseId, projectId },
+            where: { id: refs.phaseId, projectId, deletedAt: null },
           })
         : null,
       refs.epicId
-        ? this.prisma.epic.findFirst({ where: { id: refs.epicId, projectId } })
+        ? this.prisma.epic.findFirst({
+            where: { id: refs.epicId, projectId, deletedAt: null },
+          })
         : null,
       refs.templateId
         ? this.prisma.template.findFirst({

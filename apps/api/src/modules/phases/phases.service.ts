@@ -13,16 +13,17 @@ export class PhasesService {
     private readonly audit: AuditService,
   ) {}
 
-  findAllForProject(projectId: string) {
+  /** The project's phases, or those the sync removed (Roadmap GAP-78). */
+  findAllForProject(projectId: string, removed = false) {
     return this.prisma.phase.findMany({
-      where: { projectId },
+      where: { projectId, deletedAt: removed ? { not: null } : null },
       orderBy: { order: 'asc' },
     });
   }
 
   async findById(projectId: string, id: string) {
     const phase = await this.prisma.phase.findFirst({
-      where: { id, projectId },
+      where: { id, projectId, deletedAt: null },
     });
     if (!phase) {
       throw new NotFoundException('Phase not found');

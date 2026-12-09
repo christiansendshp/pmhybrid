@@ -40,7 +40,7 @@ export class PhaseCompletionService {
 
   async check(projectId: string): Promise<void> {
     const phases = await this.prisma.phase.findMany({
-      where: { projectId },
+      where: { projectId, deletedAt: null },
       select: { id: true, name: true, completionNotifiedAt: true },
     });
     if (phases.length === 0) {

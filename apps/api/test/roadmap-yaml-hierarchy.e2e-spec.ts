@@ -377,20 +377,17 @@ describe('Hierarchy of a YAML Roadmap (e2e, Roadmap GAP-35d)', () => {
       expect([whileGone, await removedIds()]).toEqual([['HP-1'], []]);
     });
 
-    it('keeps where a task sits when the entry above it leaves the document, and raises nothing for the epic that left', async () => {
+    it('keeps where a task sits when the entry of a finished epic above it leaves the document, and raises nothing', async () => {
       const docsPath = createScratchDocsPath();
       const file = path.join(docsPath, 'Roadmap.md');
-      writeFileSync(
-        file,
-        roadmap(entry('HE-1', 'EPIC'), entry('HT-2', 'TASK', 'HE-1')),
-        'utf-8',
-      );
+      const done = entry('HT-2', 'TASK', 'HE-1', [], 'DONE');
+      writeFileSync(file, roadmap(entry('HE-1', 'EPIC'), done), 'utf-8');
       const projectId = await createProject(docsPath);
       await sync(projectId);
       const epic = (await listOf(projectId, 'epics'))[0];
 
       // The schema takes a finished entry out of the file.
-      writeFileSync(file, roadmap(entry('HT-2', 'TASK', 'HE-1')), 'utf-8');
+      writeFileSync(file, roadmap(done), 'utf-8');
       const run = await sync(projectId);
 
       expect(run.body.summary.conflictsRaised).toBe(0);

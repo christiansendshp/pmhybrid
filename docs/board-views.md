@@ -102,6 +102,15 @@ page. A task the Roadmap removed offers **Restaurar la fila** to whoever may wri
 (`docs/synchronization.md`, "Removed rows, and rows that come back"). The export writes `ELIMINADA` as
 the status of such a row and leaves its progress empty.
 
+## Removed phases and epics (Roadmap GAP-78)
+
+A phase or an epic whose Roadmap entry left before its work was done is on no view: the progress tree,
+the pace, the risks and the waiting list leave it out, and no task or template can be pointed at it. The
+Progress page lists them apart, under "Fases y épicas eliminadas del Roadmap" (closed until opened), each
+with the date it left; the audit page still names them in the events that took them down. Nothing there
+is restored by hand: it comes back when its entry returns or the ledger closes it
+(`docs/synchronization.md`, "Phases and epics that leave the Roadmap").
+
 **Exportar CSV**, on the board and on the list, downloads the tasks the filters keep and nothing else,
 as `tareas-<project>-<day>.csv`. It only reads, so any member who sees the project may use it.
 

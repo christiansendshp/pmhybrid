@@ -186,7 +186,7 @@ segment` section with an archive path + SHA-256), ingest the referenced
    jsonb of counts (documents changed, tasks created/updated, table changes,
    completed-via-removal, tasks removed and restored, conflicts raised and closed, assignees updated,
    dependencies linked and removed, and — for a YAML or headed document — phases and
-   epics synced, tasks placed and structural tasks retired), the `entryErrors` and
+   epics synced, removed and restored, tasks placed and structural tasks retired), the `entryErrors` and
    the `skippedCycles`. `PARTIAL` means the run finished but left something for a
    person: a conflict, a Roadmap entry it could not read, or a dependency loop it
    did not link.
@@ -239,10 +239,41 @@ work, the way a task created in PM Hub is written (write-back trigger
 **A task a person removed** in PM Hub (BR-010) never comes back this way: sync
 skips it, whatever the document says.
 
-Not covered: a phase or an epic whose entry leaves the document stays as it is
-(Roadmap GAP-78), and a change of a row's `Description` cell alone is not
-reflected (Roadmap GAP-79). A removal raises no conflict and sends no
-notification; the run's summary and the removed list say what left.
+Not covered: a change of a row's `Description` cell alone is not reflected
+(Roadmap GAP-79). A removal raises no conflict and sends no notification; the
+run's summary and the removed list say what left.
+
+### Phases and epics that leave the Roadmap (Roadmap GAP-78)
+
+A phase or an epic made from a Roadmap entry (it has an `externalId`) whose entry
+or heading is no longer in the document is judged once, in the run that first
+finds it gone (`entryLeftAt`), after every row of that run is settled:
+
+- **Kept** when the ledger has a `DONE` entry for its id, or when at least one
+  task that counts towards progress hangs from it and all of them are
+  `TERMINADA` (the skill takes a finished entry out of the file). It is not judged
+  again while its entry stays away, so work opened under it later does not
+  remove it; once its entry has been back, the next absence is judged afresh.
+- **Removed** otherwise: a soft delete (`deletedAt`), audited as a `DELETE` by
+  `SYNC` with the reason "its entry left the Roadmap". What hung from it is let
+  go: a phase's tasks and epics, an epic's tasks and templates, with their ids in
+  the event (`detachedTaskIds`, `detachedEpicIds`, `detachedTemplateIds`).
+  Nothing lists it, opening it answers 404, and a task or a template cannot be
+  pointed at it (400). `GET /projects/:projectId/phases?removed=true` and the same
+  on `epics` list the removed ones, and the Progress page names them apart.
+- **Brought back** when its entry returns, when a `DONE` entry for it arrives, or
+  when the work it held (the tasks its removal event names, and those of its
+  epics) is all `TERMINADA` since, as when the last row left before its closing
+  entry was written, or an approval in QA came late: `deletedAt` is cleared
+  (`RESTORE` by `SYNC`, `summary.structureRestored`) and what the removal event
+  names goes back, except what has been put elsewhere by then. A restored one is
+  kept: it is not judged again until its entry has been back.
+- **Never removed:** a phase or an epic made in the app (no `externalId`), one
+  whose entry the run could not read (it counts as there), and every one when the
+  document states nothing at all (no row, no heading, no unreadable entry): that
+  is a file emptied or cut short, not a Roadmap that dropped its phases.
+
+The run's summary counts them in `structureRemoved` and `structureRestored`.
 
 ### Unreadable Roadmap entries and failed runs (Roadmap BUG-05)
 
@@ -422,8 +453,8 @@ latest skill's tables have one, in headings (last item below).
   created when first seen, renamed when the title changes, and given the phase
   its parent chain names. A name would orphan and duplicate the record on every
   rename, so it is not the identity. Phases and epics made in the app have no
-  `externalId` and are never touched by sync; one whose entry leaves the file
-  (the schema takes a finished entry out of it) is kept.
+  `externalId` and are never touched by sync; one whose entry leaves the file is
+  kept or removed as "Phases and epics that leave the Roadmap" says.
 - **They are not tasks.** A task an earlier run made from such an entry is removed
   (soft, audited as a `DELETE` by `SYNC`, `structuralTasksRetired`), and its
   subtasks are set free. `THEME` and `VISION` have no record in PM Hub, so they stay

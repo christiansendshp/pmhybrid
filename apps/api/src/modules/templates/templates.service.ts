@@ -99,7 +99,7 @@ export class TemplatesService {
 
   private async assertEpicInProject(projectId: string, epicId: string) {
     const epic = await this.prisma.epic.findFirst({
-      where: { id: epicId, projectId },
+      where: { id: epicId, projectId, deletedAt: null },
     });
     if (!epic) {
       throw new BadRequestException('epicId does not belong to this project');

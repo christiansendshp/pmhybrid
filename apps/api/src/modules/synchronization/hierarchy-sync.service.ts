@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { TaskStatus, type Prisma } from '@prisma/client';
 import { AuditService, diffFields } from '../audit/audit.service.js';
 import {
   isStructuralEntry,
@@ -11,6 +11,9 @@ import type {
   ParsedRoadmapRow,
   StructureEntry,
 } from '../roadmap/roadmap-parser.service.js';
+import { COUNTS_TOWARDS_PROGRESS } from '../tasks/work-cards.util.js';
+import { AgentslogIngestionService } from './agentslog-ingestion.service.js';
+import { StructureRemovalService } from './structure-removal.service.js';
 
 /** What a sync run counts of the hierarchy (Roadmap GAP-35d). */
 export interface HierarchySummary {
@@ -20,6 +23,10 @@ export interface HierarchySummary {
   placementsChanged: number;
   /** Tasks a PHASE or EPIC entry had become before those were kept as phases and epics, removed. */
   structuralTasksRetired: number;
+  /** Phases and epics removed because their entry left before their work was done (Roadmap GAP-78). */
+  structureRemoved: number;
+  /** Removed phases and epics brought back by their entry, or by a closing entry of the ledger. */
+  structureRestored: number;
 }
 
 type LiveTask = Prisma.TaskGetPayload<object>;
@@ -45,7 +52,11 @@ type Entry = Pick<
  */
 @Injectable()
 export class HierarchySyncService {
-  constructor(private readonly audit: AuditService) {}
+  constructor(
+    private readonly audit: AuditService,
+    private readonly removal: StructureRemovalService,
+    private readonly agentslogIngestion: AgentslogIngestionService,
+  ) {}
 
   /**
    * Removes the task a PHASE or EPIC entry had become before those were kept as
@@ -190,7 +201,19 @@ export class HierarchySyncService {
           tx,
         );
         summary.structureSynced += 1;
-      } else if (phase.name !== name) {
+        continue;
+      }
+      if (phase.entryLeftAt) {
+        if (phase.deletedAt) {
+          await this.removal.restorePhase(tx, phase);
+          summary.structureRestored += 1;
+        }
+        await tx.phase.update({
+          where: { id: phase.id },
+          data: { entryLeftAt: null },
+        });
+      }
+      if (phase.name !== name) {
         await tx.phase.update({ where: { id: phase.id }, data: { name } });
         await this.audit.record(
           {
@@ -266,6 +289,16 @@ export class HierarchySyncService {
         summary.structureSynced += 1;
         continue;
       }
+      if (epic.entryLeftAt) {
+        if (epic.deletedAt) {
+          await this.removal.restoreEpic(tx, epic);
+          summary.structureRestored += 1;
+        }
+        await tx.epic.update({
+          where: { id: epic.id },
+          data: { entryLeftAt: null },
+        });
+      }
       const diff = diffFields(
         { name: epic.name, phaseId: epic.phaseId },
         {
@@ -293,6 +326,132 @@ export class HierarchySyncService {
       }
     }
     return ids;
+  }
+
+  /**
+   * Takes out of the views the phases and epics whose entry has left the document before their work was
+   * done, and brings back a removed one the ledger closes afterwards (Roadmap GAP-78, ADR-042). It runs
+   * once every row of the run is settled, so what is tallied is what the run left. Keeping or removing is
+   * decided when the entry is first found gone: a finished phase taken out of the file stays whatever
+   * happens to its tasks later. An entry the run could not read counts as there, and a document that
+   * states nothing at all (no row, no heading, no unreadable entry) removes nothing: it is a file that
+   * was emptied or cut short, not a Roadmap that dropped its phases.
+   */
+  async removeLeft(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    rows: readonly ParsedRoadmapRow[],
+    structure: readonly StructureEntry[],
+    unreadableIds: ReadonlySet<string>,
+    summary: HierarchySummary,
+  ): Promise<void> {
+    const entries: readonly Entry[] = [...rows, ...structure];
+    if (entries.length === 0 && unreadableIds.size === 0) {
+      return;
+    }
+    const isGone = (type: 'PHASE' | 'EPIC') => {
+      const there = new Set(
+        entries
+          .filter((entry) => entry.entryType === type)
+          .map((entry) => entry.externalId),
+      );
+      return (record: {
+        externalId: string | null;
+        deletedAt: Date | null;
+        entryLeftAt: Date | null;
+      }) =>
+        !there.has(record.externalId!) &&
+        !unreadableIds.has(record.externalId!) &&
+        // Kept when it left: nothing is left to decide.
+        (record.entryLeftAt === null || record.deletedAt !== null);
+    };
+    const where = { projectId, externalId: { not: null } };
+    const phases = (await tx.phase.findMany({ where })).filter(isGone('PHASE'));
+    const epics = (await tx.epic.findMany({ where })).filter(isGone('EPIC'));
+    const closed = await this.agentslogIngestion.terminalTaskIds(
+      tx,
+      projectId,
+      [...phases, ...epics].map((record) => record.externalId!),
+    );
+    const finished = async (externalId: string, tasks: Prisma.TaskWhereInput) =>
+      closed.has(externalId) || (await this.workIsDone(tx, projectId, tasks));
+
+    // All decided before anything is taken down: removing an epic must not change the tally of its phase.
+    const phaseVerdicts = [];
+    for (const phase of phases.filter((record) => !record.deletedAt)) {
+      const tasks = {
+        OR: [{ phaseId: phase.id }, { epic: { phaseId: phase.id } }],
+      };
+      phaseVerdicts.push({
+        phase,
+        keep: await finished(phase.externalId!, tasks),
+      });
+    }
+    const epicVerdicts = [];
+    for (const epic of epics.filter((record) => !record.deletedAt)) {
+      epicVerdicts.push({
+        epic,
+        keep: await finished(epic.externalId!, { epicId: epic.id }),
+      });
+    }
+
+    // A removed one comes back when the ledger closes it, or when the work it held has been finished since.
+    for (const phase of phases.filter((record) => record.deletedAt)) {
+      if (
+        closed.has(phase.externalId!) ||
+        (await this.removal.heldWorkIsDone(tx, 'Phase', phase))
+      ) {
+        await this.removal.restorePhase(tx, phase);
+        summary.structureRestored += 1;
+      }
+    }
+    for (const epic of epics.filter((record) => record.deletedAt)) {
+      if (
+        closed.has(epic.externalId!) ||
+        (await this.removal.heldWorkIsDone(tx, 'Epic', epic))
+      ) {
+        await this.removal.restoreEpic(tx, epic);
+        summary.structureRestored += 1;
+      }
+    }
+    for (const { phase, keep } of phaseVerdicts) {
+      if (keep) {
+        await tx.phase.update({
+          where: { id: phase.id },
+          data: { entryLeftAt: new Date() },
+        });
+      } else {
+        await this.removal.removePhase(tx, phase);
+        summary.structureRemoved += 1;
+      }
+    }
+    for (const { epic, keep } of epicVerdicts) {
+      if (keep) {
+        await tx.epic.update({
+          where: { id: epic.id },
+          data: { entryLeftAt: new Date() },
+        });
+      } else {
+        await this.removal.removeEpic(tx, epic);
+        summary.structureRemoved += 1;
+      }
+    }
+  }
+
+  /** Whether the tasks hold work, and all of it is done. */
+  private async workIsDone(
+    tx: Prisma.TransactionClient,
+    projectId: string,
+    tasks: Prisma.TaskWhereInput,
+  ): Promise<boolean> {
+    const found = await tx.task.findMany({
+      where: { projectId, AND: [COUNTS_TOWARDS_PROGRESS, tasks] },
+      select: { status: true },
+    });
+    return (
+      found.length > 0 &&
+      found.every((task) => task.status === TaskStatus.TERMINADA)
+    );
   }
 
   private async placeTasks(

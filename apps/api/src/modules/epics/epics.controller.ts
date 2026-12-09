@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { PERMISSIONS } from '@pmhybrid/shared-types';
@@ -25,8 +26,11 @@ export class EpicsController {
   constructor(private readonly epicsService: EpicsService) {}
 
   @Get()
-  findAll(@Param('projectId') projectId: string) {
-    return this.epicsService.findAllForProject(projectId);
+  findAll(
+    @Param('projectId') projectId: string,
+    @Query('removed') removed?: string,
+  ) {
+    return this.epicsService.findAllForProject(projectId, removed === 'true');
   }
 
   @Get(':id')

@@ -47,3 +47,4 @@ and documents cite them by id (`ADR-002`).
 | [ADR-039](ADR-039-the-open-dependency-pull-requests-wait.md)                     | 2026-12-03 | CONFIRMED | The open dependency pull requests are not taken in the current scope                    |
 | [ADR-040](ADR-040-smarthr-agents-are-registered-on-the-live-instance.md)         | 2026-12-04 | CONFIRMED | SMARTHR's agents are registered on the live instance with the owner's yes               |
 | [ADR-041](ADR-041-a-line-that-leaves-the-roadmap-removes-its-task.md)            | 2026-12-04 | CONFIRMED | A Roadmap line that leaves with no DONE entry marks its task ELIMINADA, reversibly      |
+| [ADR-042](ADR-042-a-phase-or-epic-that-leaves-the-roadmap-is-removed.md)         | 2026-12-09 | CONFIRMED | A phase or an epic whose entry leaves the Roadmap unfinished is removed, reversibly     |

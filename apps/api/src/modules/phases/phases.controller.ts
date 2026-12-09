@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { PERMISSIONS } from '@pmhybrid/shared-types';
@@ -26,8 +27,11 @@ export class PhasesController {
   constructor(private readonly phasesService: PhasesService) {}
 
   @Get()
-  findAll(@Param('projectId') projectId: string) {
-    return this.phasesService.findAllForProject(projectId);
+  findAll(
+    @Param('projectId') projectId: string,
+    @Query('removed') removed?: string,
+  ) {
+    return this.phasesService.findAllForProject(projectId, removed === 'true');
   }
 
   @Get(':id')

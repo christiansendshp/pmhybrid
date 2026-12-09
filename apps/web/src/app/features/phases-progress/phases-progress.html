@@ -74,4 +74,20 @@
       <li appProgressTaskNode [task]="task"></li>
     }
   </ul>
+
+  @if (removed().length > 0) {
+    <details class="progress-removed">
+      <summary>Fases y épicas eliminadas del Roadmap ({{ removed().length }})</summary>
+      <ul>
+        @for (item of removed(); track item.id) {
+          <li>
+            {{ item.kind }} {{ item.name }}: salió del Roadmap
+            @if (item.removedAt) {
+              el {{ item.removedAt | date: 'd MMM y' }}
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
 }

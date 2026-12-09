@@ -2,8 +2,8 @@
 
 ## Operational summary
 
-- Verified capabilities: 272
-- Latest verification: `VALIDAR green 310 s (unit api 1104 web 936); api e2e 814 (no api change since); UI e2e sync spec 7 passed` (2026-12-04)
+- Verified capabilities: 273
+- Latest verification: `VALIDAR green 230 s (unit api 1104 web 941, api e2e 833); 10 of 16 new e2e fail without the removal call; independent review fixed` (2026-12-09)
 - Known limitation: see `docs/features/known-limitations.md`
 
 <!-- context:end -->
@@ -287,3 +287,4 @@ Use one row per stable capability. Link long specifications or runbooks from
 | GAP-75 | The production compose file passes the three retention settings to the API | new spec failed 3 of 3 before; VALIDAR green with API e2e (unit 1109+926, e2e 797) | log:GAP-75 | 2026-12-04 |
 | GAP-76 | develop is deployed to pmhybrid-prod with a restored-and-checked backup; TASK-24 waits for the owner's sign-in | dump restored with equal counts; 11 migrations applied (42); health ok; 3 projects synced after, 0 errors; VALIDAR green with e2e | log:GAP-76 | 2026-12-04 |
 | GAP-77 | A Roadmap line that leaves with no DONE entry marks its task ELIMINADA: off every panel, listed on request, reversible (ADR-041). Decision and dropped tests: docs/history/Agentslog-20261204-012.md | VALIDAR green 310 s (unit api 1104 web 936); api e2e 814 (no api change since); UI e2e sync spec 7 passed | log:GAP-77 | 2026-12-04 |
+| GAP-78 | A phase or epic whose Roadmap entry leaves with work open is removed (soft delete, off every view, listed with ?removed=true and in Progress); finished ones stay; back when the entry returns, the ledger closes it or its held work is finished. Problem, alternatives, decision, reason, impact: ADR-042 | VALIDAR green 230 s (unit api 1104 web 941, api e2e 833); 10 of 16 new e2e fail without the removal call; independent review fixed | log:GAP-78 | 2026-12-09 |

@@ -228,6 +228,11 @@ model Phase {
   // When the members were told every work task of this phase is done (Roadmap TASK-41): keeps the notice from
   // repeating, and is cleared when the phase has an open task again, so finishing it again is announced again.
   completionNotifiedAt DateTime?
+  // When the sync first found its entry gone from the Roadmap (Roadmap GAP-78): whether it was removed or, its
+  // work done, kept was decided then, and is not asked again until the entry returns. Only with an externalId.
+  entryLeftAt DateTime?
+  // When the sync removed it for that: nothing points to it, and only the removed ones list it.
+  deletedAt   DateTime?
   epics       Epic[]
   tasks       Task[]
 
@@ -247,6 +252,9 @@ model Epic {
   order       Int
   description String?
   status      String?
+  // As Phase.entryLeftAt and Phase.deletedAt (Roadmap GAP-78).
+  entryLeftAt DateTime?
+  deletedAt   DateTime?
   templates   Template[]
   tasks       Task[]
 

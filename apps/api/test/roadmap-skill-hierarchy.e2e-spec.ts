@@ -194,4 +194,24 @@ describe('Hierarchy of the latest skill tables (e2e, Roadmap GAP-38)', () => {
     await sync(projectId);
     expect((await taskOf(projectId, 'F01-E01-T01')).epicId).toBe(epic.id);
   });
+
+  it('removes the phase and the epic whose headings leave with their tables, their work still open (Roadmap GAP-78)', async () => {
+    const { projectId, file } = await project();
+    await sync(projectId);
+    const plan = readFileSync(file, 'utf-8');
+
+    writeFileSync(
+      file,
+      plan.slice(0, plan.indexOf('### F01 —')) +
+        plan.slice(plan.indexOf('## Gaps, Bugs')),
+      'utf-8',
+    );
+    await sync(projectId);
+
+    expect([
+      await listOf(projectId, 'phases'),
+      await listOf(projectId, 'epics'),
+      (await taskOf(projectId, 'F01-BUG-01')).phaseId,
+    ]).toEqual([[], [], null]);
+  });
 });

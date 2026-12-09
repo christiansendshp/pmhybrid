@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { syncNeedsAttention, syncStatusLabel } from './sync-status.js';
+import { removalCounts, syncNeedsAttention, syncStatusLabel } from './sync-status.js';
 
 describe('sync status (Roadmap UX-01)', () => {
   it('names every status in plain Spanish, and does not hide one it does not know', () => {
@@ -10,6 +10,12 @@ describe('sync status (Roadmap UX-01)', () => {
       'en curso',
     ]);
     expect(syncStatusLabel('MYSTERY')).toBe('mystery');
+  });
+
+  it('counts the phases and epics a run removed and brought back, in the singular too (Roadmap GAP-78)', () => {
+    expect(removalCounts({ structureRemoved: 3, structureRestored: 1 })).toBe(
+      ', 3 fases o épicas eliminadas, 1 fase o épica restaurada',
+    );
   });
 
   it('flags the runs that need a person', () => {

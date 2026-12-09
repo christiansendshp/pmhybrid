@@ -160,9 +160,11 @@ these levels:
 
 ```
 Phase(id, externalId?, projectId, name, order, description?, status?,
+  entryLeftAt?, deletedAt?, // the entry left the Roadmap; removed when unfinished, out of every view (GAP-78)
   completionNotifiedAt?)   // when the members were told every work task is done (Roadmap TASK-41); cleared when the
                             // phase has an open task again. See docs/what-changed.md.
-Epic(id, externalId?, projectId, phaseId?, name, order, description?, status?)
+Epic(id, externalId?, projectId, phaseId?, name, order, description?, status?,
+  entryLeftAt?, deletedAt?)  // as Phase (GAP-78)
 Template(id, projectId, epicId?, name, order, description?)
 ```
 

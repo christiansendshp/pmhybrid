@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditEvent, AuditService } from '../../core/audit.service.js';
+import { HierarchyService } from '../../core/hierarchy.service.js';
 import { ProjectContext } from '../../core/project-context.js';
 import { AuditLog } from './audit-log.js';
 
@@ -25,15 +26,20 @@ function auditEvent(overrides: Partial<AuditEvent> = {}): AuditEvent {
 
 describe('AuditLog', () => {
   let listForProject: ReturnType<typeof vi.fn>;
+  let loadHierarchy: ReturnType<typeof vi.fn>;
+  let loadRemoved: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     listForProject = vi.fn();
+    loadHierarchy = vi.fn().mockResolvedValue({ phases: [], epics: [], templates: [] });
+    loadRemoved = vi.fn().mockResolvedValue({ phases: [], epics: [] });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'projects/:projectId', children: [{ path: 'audit', component: AuditLog }] },
         ]),
         { provide: AuditService, useValue: { listForProject } },
+        { provide: HierarchyService, useValue: { load: loadHierarchy, loadRemoved } },
         ProjectContext,
       ],
     });
@@ -115,6 +121,16 @@ describe('AuditLog', () => {
     expect(shown).not.toContain('actor-9');
     expect(shown).not.toContain('c-1');
     expect(shown).not.toMatch(/Applied|Strategy|Conflict id|Tasks created/);
+  });
+
+  it('still names a phase the sync removed, from the removed ones (Roadmap GAP-78)', async () => {
+    listForProject.mockResolvedValue([
+      auditEvent({ previousValue: { phaseId: 'ph9' }, newValue: { phaseId: null } }),
+    ]);
+    loadRemoved.mockResolvedValue({ phases: [{ id: 'ph9', name: 'Old plan' }], epics: [] });
+    const { text } = await render();
+
+    expect(text()).toContain('Old plan');
   });
 
   it('shows an empty state when nothing matches', async () => {

@@ -108,14 +108,15 @@ export class AuditLog implements OnInit {
     if (needed.hierarchy && !this.hierarchyAsked) {
       this.hierarchyAsked = true;
       reads.push(
-        this.hierarchyService
-          .load(this.projectId)
-          .then(({ phases, epics, templates }) =>
-            [...phases, ...epics, ...templates].map((item): [string, string] => [
-              item.id,
-              item.name,
-            ]),
-          ),
+        this.hierarchyService.load(this.projectId).then(async ({ phases, epics, templates }) => {
+          // The removed ones are still named by the events that took them down.
+          const removed = await this.hierarchyService
+            .loadRemoved(this.projectId)
+            .catch(() => ({ phases: [], epics: [] }));
+          return [...phases, ...epics, ...templates, ...removed.phases, ...removed.epics].map(
+            (item): [string, string] => [item.id, item.name],
+          );
+        }),
       );
     }
     if (needed.tasks && !this.tasksAsked) {

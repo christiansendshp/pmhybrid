@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HierarchyService } from '../../core/hierarchy.service.js';
 import { ProjectProgressTree, TasksService } from '../../core/tasks.service.js';
 import { PhasesProgress } from './phases-progress.js';
 
@@ -48,9 +49,11 @@ const TREE: ProjectProgressTree = {
 
 describe('PhasesProgress (brief §16)', () => {
   let getProjectProgress: ReturnType<typeof vi.fn>;
+  let loadRemoved: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     getProjectProgress = vi.fn();
+    loadRemoved = vi.fn().mockResolvedValue({ phases: [], epics: [] });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -60,6 +63,7 @@ describe('PhasesProgress (brief §16)', () => {
           },
         ]),
         { provide: TasksService, useValue: { getProjectProgress } },
+        { provide: HierarchyService, useValue: { loadRemoved } },
       ],
     });
   });
@@ -89,6 +93,36 @@ describe('PhasesProgress (brief §16)', () => {
     expect(text()).toContain('Build');
     expect(text()).toContain('50 %');
     expect(text()).toContain('1 EN DESARROLLO');
+    expect(text()).toContain('Build API');
+  });
+
+  it('lists the phases and epics the Roadmap lost, apart from the tree (Roadmap GAP-78)', async () => {
+    getProjectProgress.mockResolvedValue(TREE);
+    loadRemoved.mockResolvedValue({
+      phases: [{ id: 'ph9', name: 'Old plan', deletedAt: '2026-12-04T12:00:00.000Z' }],
+      epics: [{ id: 'ep9', name: 'Old epic', deletedAt: '2026-12-04T12:00:00.000Z' }],
+    });
+    const { harness } = await render();
+
+    const removed = harness.routeNativeElement!.querySelector('.progress-removed')!;
+
+    expect(removed.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Fases y épicas eliminadas del Roadmap (2) Fase Old plan: salió del Roadmap el 4 Dec 2026 Épica Old epic: salió del Roadmap el 4 Dec 2026',
+    );
+  });
+
+  it('says nothing about removed phases when there are none (Roadmap GAP-78)', async () => {
+    getProjectProgress.mockResolvedValue(TREE);
+    const { text } = await render();
+
+    expect(text()).not.toContain('eliminadas del Roadmap');
+  });
+
+  it('still shows the tree when the removed ones cannot be read (Roadmap GAP-78)', async () => {
+    getProjectProgress.mockResolvedValue(TREE);
+    loadRemoved.mockRejectedValue(new Error('offline'));
+    const { text } = await render();
+
     expect(text()).toContain('Build API');
   });
 

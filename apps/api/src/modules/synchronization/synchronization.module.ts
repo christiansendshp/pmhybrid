@@ -10,6 +10,7 @@ import { RoadmapRemovalService } from './roadmap-removal.service.js';
 import { SyncRunRetentionService } from './sync-run-retention.service.js';
 import { SyncSchedulerService } from './sync-scheduler.service.js';
 import { SynchronizationController } from './synchronization.controller.js';
+import { StructureRemovalService } from './structure-removal.service.js';
 import { SynchronizationService } from './synchronization.service.js';
 import { WriteBackService } from './write-back.service.js';
 
@@ -25,6 +26,7 @@ import { WriteBackService } from './write-back.service.js';
     SyncRunRetentionService,
     HierarchySyncService,
     RoadmapRemovalService,
+    StructureRemovalService,
   ],
   exports: [SynchronizationService, WriteBackService, RoadmapRemovalService],
 })

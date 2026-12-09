@@ -99,11 +99,11 @@ export class ProgressRollupService {
           select: TASK_ROLLUP_SELECT,
         }),
         this.prisma.epic.findMany({
-          where: { projectId: { in: ids } },
+          where: { projectId: { in: ids }, deletedAt: null },
           select: { id: true, projectId: true, phaseId: true },
         }),
         this.prisma.phase.findMany({
-          where: { projectId: { in: ids } },
+          where: { projectId: { in: ids }, deletedAt: null },
           select: { id: true, projectId: true },
         }),
         this.prisma.project.findMany({
@@ -187,11 +187,11 @@ export class ProgressRollupService {
   ): Promise<ProjectProgressTree> {
     const [phases, epics, tasks, project] = await Promise.all([
       this.prisma.phase.findMany({
-        where: { projectId },
+        where: { projectId, deletedAt: null },
         orderBy: { order: 'asc' },
       }),
       this.prisma.epic.findMany({
-        where: { projectId },
+        where: { projectId, deletedAt: null },
         orderBy: { order: 'asc' },
       }),
       this.prisma.task.findMany({

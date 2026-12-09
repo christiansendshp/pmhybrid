@@ -336,6 +336,8 @@ export class SynchronizationService {
       structureSynced: 0,
       placementsChanged: 0,
       structuralTasksRetired: 0,
+      structureRemoved: 0,
+      structureRestored: 0,
     };
 
     // No try/catch here: on a mid-step failure this simply throws out of the
@@ -945,6 +947,16 @@ export class SynchronizationService {
       // from every view and listed as removed (BR-003, ADR-041).
       await this.removeVanished(tx, task, summary);
     }
+
+    // Last, so a phase or an epic is judged by the tasks this run left (Roadmap GAP-78).
+    await this.hierarchy.removeLeft(
+      tx,
+      projectId,
+      rows,
+      structure,
+      unreadableIds,
+      summary,
+    );
   }
 
   /** A task whose row is gone and that the ledger says is done (BR-003). */

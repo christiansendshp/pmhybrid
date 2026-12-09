@@ -16,15 +16,18 @@ export class EpicsService {
     private readonly audit: AuditService,
   ) {}
 
-  findAllForProject(projectId: string) {
+  /** The project's epics, or those the sync removed (Roadmap GAP-78). */
+  findAllForProject(projectId: string, removed = false) {
     return this.prisma.epic.findMany({
-      where: { projectId },
+      where: { projectId, deletedAt: removed ? { not: null } : null },
       orderBy: { order: 'asc' },
     });
   }
 
   async findById(projectId: string, id: string) {
-    const epic = await this.prisma.epic.findFirst({ where: { id, projectId } });
+    const epic = await this.prisma.epic.findFirst({
+      where: { id, projectId, deletedAt: null },
+    });
     if (!epic) {
       throw new NotFoundException('Epic not found');
     }
@@ -95,7 +98,7 @@ export class EpicsService {
 
   private async assertPhaseInProject(projectId: string, phaseId: string) {
     const phase = await this.prisma.phase.findFirst({
-      where: { id: phaseId, projectId },
+      where: { id: phaseId, projectId, deletedAt: null },
     });
     if (!phase) {
       throw new BadRequestException('phaseId does not belong to this project');

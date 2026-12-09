@@ -7,6 +7,15 @@
   }
 }
 
+// What the tree leaves out is listed on request, not shown by default.
+.progress-removed {
+  margin-top: var(--space-4);
+
+  summary {
+    cursor: pointer;
+  }
+}
+
 .progress-node--nested {
   margin-left: var(--space-4);
   padding-left: var(--space-3);

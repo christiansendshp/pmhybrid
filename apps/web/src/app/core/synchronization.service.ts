@@ -40,6 +40,9 @@ export interface SyncRunSummary {
   /** Tasks removed because their row left with no closing entry, and removed tasks brought back (Roadmap GAP-77). */
   tasksRemoved?: number;
   tasksRestored?: number;
+  /** Phases and epics removed because their entry left the Roadmap, and removed ones brought back (Roadmap GAP-78). */
+  structureRemoved?: number;
+  structureRestored?: number;
   conflictsRaised?: number;
   dependenciesLinked?: number;
   assigneesUpdated?: number;

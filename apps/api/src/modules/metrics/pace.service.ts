@@ -41,7 +41,7 @@ export class PaceService {
         select: { createdAt: true, completedAt: true, phaseId: true },
       }),
       this.prisma.phase.findMany({
-        where: { projectId },
+        where: { projectId, deletedAt: null },
         select: { id: true, name: true, order: true },
       }),
     ]);
